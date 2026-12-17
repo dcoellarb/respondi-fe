@@ -5,7 +5,7 @@ import { site } from "@/lib/site";
 export const metadata = publicMetadata({
   title: "Política de privacidad",
   description:
-    "Política de privacidad de Respondi. Respondi no guarda en su base de datos los mensajes de WhatsApp ni las respuestas que envía.",
+    "Política de privacidad de Respondi. Respondi no guarda en su base de datos los mensajes de tus canales conectados ni las respuestas que envía.",
   path: "/privacidad",
 });
 
@@ -18,7 +18,7 @@ const dataRows = [
       "Mientras la cuenta esté activa y hasta 5 años después de su cierre, cuando corresponda por obligaciones legales.",
   },
   {
-    data: "Configuración del negocio y datos de conexión de WhatsApp proporcionados por el negocio u obtenidos mediante la integración",
+    data: "Configuración del negocio y datos de conexión de WhatsApp, Messenger e Instagram proporcionados por el negocio u obtenidos mediante la integración",
     purpose: "Operar las respuestas configuradas y mantener la conexión",
     basis:
       "Ejecución del contrato para datos del titular, instrucciones del negocio para los datos que trate por encargo",
@@ -70,18 +70,19 @@ export default function PrivacyPage() {
       </p>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-section">Mensajes de WhatsApp</h2>
+        <h2 className="text-section">Mensajes de canales conectados</h2>
         <p className="text-body text-ink">
           <strong className="font-semibold">
             Respondi no guarda en su base de datos los mensajes que recibe tu
             negocio ni las respuestas que envía.
           </strong>{" "}
-          Si conectas WhatsApp, Respondi procesa el contenido y los datos de
-          envío necesarios para interpretar la consulta, generar la respuesta y
-          enviarla. El tratamiento puede involucrar a WhatsApp y a los
-          proveedores técnicos indicados más abajo. La conservación de chats en
-          WhatsApp o en los dispositivos de sus usuarios depende de ese
-          servicio y de la configuración de sus usuarios.
+          Si conectas WhatsApp, Messenger o Instagram, Respondi procesa el
+          contenido y los datos de envío necesarios para interpretar la
+          consulta, generar la respuesta y enviarla. El tratamiento puede
+          involucrar a WhatsApp, Meta y a los proveedores técnicos indicados
+          más abajo. La conservación de chats en cada plataforma o en los
+          dispositivos de sus usuarios depende de ese servicio y de la
+          configuración de sus usuarios.
         </p>
       </section>
 
@@ -154,8 +155,9 @@ export default function PrivacyPage() {
       <section className="flex flex-col gap-3">
         <h2 className="text-section">Proveedores, transferencias y seguridad</h2>
         <p className="text-body text-ink">
-          Para prestar el servicio podemos recurrir a WhatsApp (entrega de
-          mensajes), proveedores de alojamiento e infraestructura,
+          Para prestar el servicio podemos recurrir a WhatsApp, Messenger e
+          Instagram (entrega de mensajes), proveedores de alojamiento e
+          infraestructura,
           autenticación, pagos, correo y medición del uso de la web pública.
           Cada proveedor recibe solo los datos necesarios para su función. Si
           hay transferencias internacionales, se aplican las garantías

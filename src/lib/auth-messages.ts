@@ -20,6 +20,13 @@ export function authErrorMessage(error: unknown) {
         return "Demasiados intentos. Inténtalo más tarde.";
       case "MISSING_REQUIRED_FIELDS":
         return "Completa todos los campos obligatorios.";
+      case "FORGOT_PASSWORD_NOT_ALLOWED":
+      case "CONFIRM_FORGOT_PASSWORD_NOT_ALLOWED":
+        return "No es posible restablecer la contraseña de esta cuenta. Inicia sesión con Google.";
+      case "INVALID_CODE":
+        return "El código de verificación es incorrecto.";
+      case "CODE_EXPIRED":
+        return "El código expiró. Solicita uno nuevo.";
       case "invalid_response":
         return "Respuesta inválida del servidor.";
       default:

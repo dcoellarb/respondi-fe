@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   useAccount,
   useConnectWhatsApp,
@@ -9,9 +9,13 @@ import {
   useWhatsAppConnection,
 } from "@/api/hooks";
 import { AccountSectionAnalytics } from "@/components/account/account-section-analytics";
-import { accountNav } from "@/components/account/account-nav";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { SkeletonStatus } from "@/components/ui/skeleton";
+import {
+  ConfirmDialog,
+  useConfirmDialog,
+} from "@/components/ui/confirm-dialog";
 import { TextField } from "@/components/ui/text-field";
 import { accountErrorMessage } from "@/lib/account-messages";
 import { ANALYTICS_SECTIONS } from "@/lib/analytics-events";
@@ -19,12 +23,15 @@ import {
   EmbeddedSignupError,
   isMetaEmbeddedSignupConfigured,
   launchWhatsAppEmbeddedSignup,
+  preloadMetaEmbeddedSignupSdk,
 } from "@/lib/meta-embedded-signup";
 import type { WhatsAppConnection } from "@/api/types";
 
-const whatsappNav = accountNav.find(
-  (item) => item.href === "/cuenta/whatsapp",
-)!;
+const whatsappNav = {
+  label: "WhatsApp",
+  description:
+    "Conecta el WhatsApp Business de tu negocio para atender mensajes automáticamente.",
+} as const;
 
 type PendingCloudApiConnect = {
   code: string;
@@ -63,7 +70,16 @@ export function WhatsAppConnectPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const confirmDisconnect = useConfirmDialog();
   const metaReady = isMetaEmbeddedSignupConfigured();
+  const [sdkReady, setSdkReady] = useState(false);
+
+  useEffect(() => {
+    preloadMetaEmbeddedSignupSdk()
+      .then(() => setSdkReady(true))
+      .catch(() => {});
+  }, []);
+
   const connected =
     whatsapp.data?.connected === true ? whatsapp.data : null;
 
@@ -157,8 +173,7 @@ export function WhatsAppConnectPage() {
     return (
       <div className="flex flex-col gap-4">
         <AccountSectionAnalytics section={ANALYTICS_SECTIONS.WHATSAPP} />
-        <h1 className="text-page-title">{whatsappNav.label}</h1>
-        <p className="text-body text-muted">Cargando estado de WhatsApp…</p>
+        <SkeletonStatus />
       </div>
     );
   }
@@ -213,6 +228,12 @@ export function WhatsAppConnectPage() {
     <div className="flex flex-col gap-6">
       <AccountSectionAnalytics section={ANALYTICS_SECTIONS.WHATSAPP} />
       <header className="flex flex-col gap-2">
+        <Link
+          href="/cuenta/conexiones"
+          className="text-meta font-semibold text-brand underline-offset-2 hover:underline"
+        >
+          ← Conexiones
+        </Link>
         <h1 className="text-page-title">{whatsappNav.label}</h1>
         <p className="max-w-xl text-body text-muted">
           {whatsappNav.description}
@@ -229,17 +250,32 @@ export function WhatsAppConnectPage() {
       ) : null}
 
       {connected ? (
-        <ConnectedPanel
-          connection={connected}
-          busy={busy || disconnect.isPending}
-          onDisconnect={() => void onDisconnect()}
-        />
+        <>
+          <ConnectedPanel
+            connection={connected}
+            busy={busy || disconnect.isPending}
+            onDisconnect={confirmDisconnect.open}
+          />
+          <ConfirmDialog
+            open={confirmDisconnect.isOpen}
+            title="¿Desconectar WhatsApp?"
+            description="Respondi dejará de recibir y responder mensajes de WhatsApp. Puedes volver a conectar en cualquier momento."
+            confirmLabel="Sí, desconectar"
+            busy={disconnect.isPending}
+            onConfirm={async () => {
+              await onDisconnect();
+              confirmDisconnect.close();
+            }}
+            onCancel={confirmDisconnect.close}
+          />
+        </>
       ) : (
         <DisconnectedPanel
           pin={pin}
           pendingCloudApi={pendingCloudApi}
           busy={busy || connect.isPending}
           metaReady={metaReady}
+          sdkReady={sdkReady}
           onPinChange={setPin}
           onConnect={() => void onConnect()}
           onCompleteWithPin={() => void onCompleteWithPin()}
@@ -259,6 +295,7 @@ function DisconnectedPanel({
   pendingCloudApi,
   busy,
   metaReady,
+  sdkReady,
   onPinChange,
   onConnect,
   onCompleteWithPin,
@@ -268,6 +305,7 @@ function DisconnectedPanel({
   pendingCloudApi: PendingCloudApiConnect | null;
   busy: boolean;
   metaReady: boolean;
+  sdkReady: boolean;
   onPinChange: (value: string) => void;
   onConnect: () => void;
   onCompleteWithPin: () => void;
@@ -294,6 +332,8 @@ function DisconnectedPanel({
             onPinChange(event.target.value.replace(/\D/g, "").slice(0, 6))
           }
           hint="Es el PIN que configuraste en WhatsApp Manager para este número."
+          required
+          example="123456"
         />
 
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -321,18 +361,89 @@ function DisconnectedPanel({
 
   return (
     <div className="flex max-w-xl flex-col gap-5">
-      <Callout>
-        Puedes seguir usando la app WhatsApp Business en tu teléfono. Respondi
-        también enviará y recibirá mensajes automáticos en ese mismo número.
-        Se abrirá una ventana de Meta para autorizar: termínala sin pausas
-        largas (el código caduca en ~30 segundos).
-      </Callout>
+      <details
+        open
+        className="group/req rounded-control border border-border bg-surface"
+      >
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 select-none [&::-webkit-details-marker]:hidden">
+          <span
+            className="text-meta text-muted transition-transform group-open/req:rotate-90"
+            aria-hidden
+          >
+            ▸
+          </span>
+          <h2 className="text-section font-semibold text-ink">
+            Antes de empezar
+          </h2>
+        </summary>
+        <div className="flex flex-col gap-3 border-t border-border px-4 py-4">
+          <ul className="flex list-disc flex-col gap-1.5 pl-5 text-body text-muted">
+            <li>
+              La app{" "}
+              <strong className="text-ink">WhatsApp Business</strong> instalada
+              en tu teléfono (versión 2.24.17 o superior) con tu número de
+              negocio activo.
+            </li>
+            <li>
+              Una cuenta de{" "}
+              <strong className="text-ink">Facebook / Meta</strong> para
+              autenticarte durante el proceso.
+            </li>
+          </ul>
+          <p className="text-meta text-muted">
+            Si aún no tienes un Portafolio comercial de Meta (Meta Business
+            Account), el proceso lo creará por ti.
+          </p>
+        </div>
+      </details>
 
-      <ol className="flex list-decimal flex-col gap-2 pl-5 text-body text-muted">
-        <li>Inicia sesión en Facebook con la cuenta del negocio.</li>
-        <li>Elige el número que ya usas en WhatsApp Business.</li>
-        <li>Confirma la autorización para Respondi.</li>
-      </ol>
+      <details className="group/steps rounded-control border border-border bg-surface">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 select-none [&::-webkit-details-marker]:hidden">
+          <span
+            className="text-meta text-muted transition-transform group-open/steps:rotate-90"
+            aria-hidden
+          >
+            ▸
+          </span>
+          <h2 className="text-section font-semibold text-ink">
+            Pasos del proceso
+          </h2>
+        </summary>
+        <div className="flex flex-col gap-3 border-t border-border px-4 py-4">
+          <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-body text-muted">
+            <li>
+              Haz clic en <strong className="text-ink">Conectar WhatsApp</strong>.
+              Se abrirá una ventana de Meta.
+            </li>
+            <li>
+              Inicia sesión en Facebook y acepta los términos de servicio.
+            </li>
+            <li>
+              Selecciona o crea un Portafolio comercial y una cuenta de WhatsApp.
+            </li>
+            <li>
+              Escribe el número que ya usas en WhatsApp Business. El sistema
+              detectará que ya está activo y activará el modo coexistencia.
+            </li>
+            <li>
+              <strong className="text-ink">Abre WhatsApp Business en tu teléfono.</strong>{" "}
+              Recibirás un mensaje de la cuenta oficial de Facebook con un código
+              de verificación. Toca <em>Conectar</em> → <em>Conectar a plataforma de
+              negocios</em> → <em>Confirmar</em> y pega el código.
+            </li>
+            <li>
+              Regresa a esta ventana. El proceso se completará automáticamente.
+            </li>
+          </ol>
+        </div>
+      </details>
+
+      <Callout>
+        <strong>Tu app WhatsApp Business sigue funcionando.</strong> Respondi
+        enviará y recibirá mensajes automáticos en el mismo número. Los
+        mensajes que envíes desde la app siguen siendo gratuitos; los
+        automáticos de Respondi se cobran según la tarifa de Cloud API.
+      </Callout>
 
       {!metaReady ? (
         <p role="alert" className="form-error text-label font-semibold">
@@ -345,10 +456,10 @@ function DisconnectedPanel({
       <Button
         type="button"
         className="w-full sm:w-auto"
-        disabled={busy || !metaReady}
+        disabled={busy || !metaReady || !sdkReady}
         onClick={onConnect}
       >
-        {busy ? "Conectando…" : "Conectar WhatsApp"}
+        {busy ? "Conectando…" : !sdkReady ? "Cargando Facebook…" : "Conectar WhatsApp"}
       </Button>
     </div>
   );

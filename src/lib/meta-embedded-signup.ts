@@ -60,6 +60,16 @@ const GRAPH_VERSION = "v22.0";
 
 let sdkPromise: Promise<FbSdk> | null = null;
 
+/**
+ * Eagerly load the Facebook SDK for WhatsApp Embedded Signup.
+ * Call once on component mount so the SDK is on `window.FB` before the user clicks.
+ */
+export function preloadMetaEmbeddedSignupSdk(): Promise<void> {
+  const appId = getMetaAppId();
+  if (!appId) return Promise.resolve();
+  return loadFacebookSdk(appId).then(() => undefined);
+}
+
 export function getMetaAppId() {
   return process.env.NEXT_PUBLIC_META_APP_ID?.trim() || "";
 }
@@ -176,7 +186,9 @@ export async function launchWhatsAppEmbeddedSignup(): Promise<EmbeddedSignupResu
     );
   }
 
-  const FB = await loadFacebookSdk(appId);
+  // Use the pre-loaded SDK synchronously so FB.login() opens the popup
+  // within the user-gesture context (required by mobile Safari).
+  const FB = window.FB ?? (await loadFacebookSdk(appId));
 
   let session: EmbeddedSignupSession | null = null;
   let sessionError: string | null = null;

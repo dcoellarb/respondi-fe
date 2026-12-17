@@ -14,7 +14,7 @@ export type WhatsAppSimulationReply = {
 };
 
 export type WhatsAppSimulationSuccess = {
-  whatsappMessage: WhatsAppSimulationReply;
+  channelMessage: WhatsAppSimulationReply;
 };
 
 export type SimulateWhatsAppMessageInput = {
@@ -45,7 +45,7 @@ async function parseJson(response: Response) {
 }
 
 /**
- * POST /webhooks/whatsapp with isSimulation:true — runs the AI pipeline without
+ * POST /webhooks/meta with isSimulation:true — runs the AI pipeline without
  * sending via Meta Cloud API.
  */
 export async function simulateWhatsAppMessage(
@@ -119,7 +119,7 @@ export async function simulateWhatsAppMessage(
     ],
   };
 
-  const response = await fetch(`${getApiBaseUrl()}/webhooks/whatsapp`, {
+  const response = await fetch(`${getApiBaseUrl()}/webhooks/meta`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -137,7 +137,7 @@ export async function simulateWhatsAppMessage(
   }
 
   const success = parsed as WhatsAppSimulationSuccess | null;
-  const reply = success?.whatsappMessage?.text?.body;
+  const reply = success?.channelMessage?.text?.body;
   if (typeof reply !== "string" || !reply.trim()) {
     throw new ApiError(
       500,

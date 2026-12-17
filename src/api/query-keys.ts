@@ -21,6 +21,13 @@ export const queryKeys = {
   whatsapp: {
     root: ["whatsapp"] as const,
   },
+  messenger: {
+    root: ["messenger"] as const,
+  },
+  instagram: {
+    root: ["instagram"] as const,
+  },
+  plans: ["plans"] as const,
   session: {
     root: ["session"] as const,
   },

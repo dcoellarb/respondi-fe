@@ -105,6 +105,200 @@ export interface paths {
         patch: operations["patchAccount"];
         trace?: never;
     };
+    "/account/instagram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Instagram connection status for the signed-in account */
+        get: operations["getInstagramConnection"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove the Instagram connection for the signed-in account
+         * @description Deletes the stored Instagram connection and lookup item. The webhook will
+         *     simply stop finding a matching account for inbound DMs from this Instagram
+         *     account.
+         */
+        delete: operations["disconnectInstagram"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/instagram/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect an Instagram business account for DM auto-reply
+         * @description Exchanges a Facebook user access token for a Page Access Token, looks up
+         *     the Instagram business account linked to the chosen Facebook Page, and
+         *     stores the connection on the account.
+         *
+         *     Frontend must complete Facebook Login with `pages_show_list` and
+         *     `instagram_manage_messages` permissions, list pages, and send the chosen
+         *     page ID along with the user access token.
+         */
+        post: operations["connectInstagram"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/messenger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Messenger connection status for the signed-in account */
+        get: operations["getMessengerConnection"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove the Messenger connection for the signed-in account
+         * @description Deletes the stored Page Access Token and page lookup item. Does not
+         *     call Meta to unsubscribe the page — the webhook will simply stop
+         *     finding a matching account for inbound messages from this page.
+         */
+        delete: operations["disconnectMessenger"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/messenger/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect a Facebook Page for Messenger auto-reply
+         * @description Exchanges a Facebook user access token for a long-lived Page Access Token,
+         *     subscribes the page to the app's webhook for `messages` events, and stores
+         *     the connection on the account.
+         *
+         *     Frontend must complete Facebook Login with `pages_messaging` permission,
+         *     list the user's pages, and send the chosen page ID along with the user
+         *     access token.
+         */
+        post: operations["connectMessenger"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List Facebook Pages the user can connect
+         * @description Returns all Facebook Pages the user has access to, including pages
+         *     managed through Business Portfolios.  The frontend calls this after
+         *     Facebook Login to show a page picker for Messenger / Instagram connect.
+         *
+         *     Requires a Facebook user access token obtained via Facebook Login SDK
+         *     with scopes `pages_show_list` and `business_management`.
+         */
+        post: operations["listFacebookPages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/payments/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel the active subscription
+         * @description Cancels the user's active subscription plan. In the future this will
+         *     also cancel the subscription on Payphone's side.
+         */
+        post: operations["cancelSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/payments/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a Payphone payment and activate the subscription
+         * @description After the user pays via the Payphone widget, the frontend calls this
+         *     endpoint with the transaction id and clientTransactionId. The backend
+         *     confirms with Payphone and activates the plan on success.
+         *     Must be called within 5 minutes or Payphone auto-reverses.
+         *     Idempotent — calling twice returns the stored result.
+         */
+        post: operations["confirmPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/payments/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prepare a Payphone subscription payment
+         * @description Generates a clientTransactionId and returns the configuration needed
+         *     to render the Payphone "Cajita de Pagos" widget in subscription mode.
+         *     Saves a pending payment record with a 1-hour TTL, including the
+         *     pre-IVA amount and a copy of the account's fiscal data. When the
+         *     payment is approved an electronic invoice is issued automatically.
+         *     Returns 400 FISCAL_DATA_REQUIRED if the profile has no valid
+         *     fiscalCountry/fiscalId.
+         */
+        post: operations["preparePayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/products": {
         parameters: {
             query?: never;
@@ -141,6 +335,54 @@ export interface paths {
         head?: never;
         /** Update fields on one product or service for the signed-in account */
         patch: operations["patchProduct"];
+        trace?: never;
+    };
+    "/account/whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get WhatsApp Cloud API connection status for the signed-in account */
+        get: operations["getWhatsAppConnection"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove the stored WhatsApp Cloud API connection for the signed-in account
+         * @description Deletes the per-account business token and ids. Does not change the profile phone
+         *     or call Meta to unregister the number.
+         */
+        delete: operations["disconnectWhatsApp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/whatsapp/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete WhatsApp Embedded Signup for the signed-in account
+         * @description Exchanges the Meta Embedded Signup `code` for a business token, subscribes
+         *     the Respondi app to the customer's WABA webhooks, optionally registers the
+         *     phone for Cloud API, stores the connection on the account, and syncs the
+         *     profile phone to Meta's `display_phone_number`.
+         *
+         *     Frontend must POST immediately — the exchangeable code expires in ~30s.
+         *     Send `wabaId` and `phoneNumberId` from the `WA_EMBEDDED_SIGNUP` session event.
+         */
+        post: operations["connectWhatsApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/auth/confirm-forgot-password": {
@@ -274,6 +516,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List available subscription plans
+         * @description Returns the catalog of available plans. Public endpoint, no authentication required.
+         */
+        get: operations["listPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meta webhook verification handshake
+         * @description Meta sends this GET when the Callback URL or Verify token is set in the App Dashboard.
+         *     Shared by WhatsApp and Messenger — both channels use the same verify token.
+         *     On success the response body is the plain-text hub.challenge value (not JSON).
+         *     This route is public. Protect it with the Secrets Manager verifyToken, API Gateway throttling, and WAF IP rate limits.
+         */
+        get: operations["verifyMetaWebhook"];
+        put?: never;
+        /**
+         * Receive Meta webhook events (WhatsApp + Messenger)
+         * @description Unified Meta webhook receiver. Accepts WhatsApp Cloud API and Messenger
+         *     Platform webhook POSTs. Validates X-Hub-Signature-256 with Secrets Manager
+         *     `appSecret` (shared by both channels).
+         *
+         *     Dispatches to the appropriate channel adapter based on the `object` field:
+         *     - `whatsapp_business_account` → WhatsApp adapter
+         *     - `page` → Messenger adapter (not yet implemented)
+         *
+         *     The processing pipeline is shared: resolve account, classify intent with
+         *     Nova Micro, load Dynamo context, generate reply with Nova Pro, persist
+         *     conversation, send via the channel's outbound API.
+         */
+        post: operations["receiveMetaWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/payphone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receive Payphone payment notifications
+         * @description Payphone sends POST notifications for recurring subscription payments.
+         *     This endpoint logs the full payload and acknowledges receipt.
+         *     No Cognito auth — Payphone authenticates via pre-configured webhook URL.
+         */
+        post: operations["payphoneWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -315,14 +636,54 @@ export interface components {
             contactName: string;
             /** @description Optional contact number in E.164. This number is not used to match WhatsApp messages. */
             contactPhone?: string | null;
+            /**
+             * @description ISO 3166-1 alpha-2 country where the business is taxed. Only EC is supported today.
+             * @example EC
+             */
+            fiscalCountry?: string | null;
+            /**
+             * @description Tax id printed on electronic invoices. For EC, a cédula (10 digits) or RUC (13 digits) that passes the SRI check-digit algorithm.
+             * @example 0102981693001
+             */
+            fiscalId?: string | null;
             /** @enum {string} */
             scheduleMode: "business" | "per_address";
             /** @description Business-wide hours. Always empty when scheduleMode is per_address. */
             hours: components["schemas"]["ScheduleWindow"][];
+            /** @description New WhatsApp conversation threads started in conversationsMonth (UTC). Lazily resets on month change. */
+            readonly conversationsThisMonth: number;
+            /**
+             * @description UTC calendar month key `YYYY-MM` for the conversation counter.
+             * @example 2026-11
+             */
+            readonly conversationsMonth: string;
+            /**
+             * @description Max new conversation threads allowed per UTC month.
+             * @example 100
+             */
+            readonly conversationsMonthlyLimit: number;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            /** @description Current subscription plan. Null if no plan is set. */
+            plan?: components["schemas"]["Plan"] | null;
+            /** @description Per-month message usage counters. */
+            messagesCount?: {
+                year: number;
+                month: number;
+                count: number;
+            }[];
+            /** @description AI-generated summary of what the business does. */
+            readonly businessSummary?: string | null;
+            /** @description Free-text rules or context about how schedules are set up. */
+            scheduleRules?: string | null;
+            /** @description Free-text rules or context about addresses / locations. */
+            addressRules?: string | null;
+            /** @description Free-text rules or context about products and services. */
+            productRules?: string | null;
+            /** @description Free-text rules or context about FAQs. */
+            faqRules?: string | null;
         };
         /** @description Email and account id are not accepted. When scheduleMode is business, hours is required. When it is per_address, hours must be omitted or empty. */
         ProfileWrite: {
@@ -331,19 +692,51 @@ export interface components {
             phone: string;
             contactName: string;
             contactPhone?: string | null;
+            /**
+             * @description ISO 3166-1 alpha-2 country where the business is taxed (case-insensitive). Only EC is accepted today; other countries return UNSUPPORTED_FISCAL_COUNTRY.
+             * @example EC
+             * @enum {string}
+             */
+            fiscalCountry: "EC";
+            /**
+             * @description For EC, a cédula (10 digits) or RUC (13 digits); invalid ids return INVALID_FISCAL_ID.
+             * @example 0102981693001
+             */
+            fiscalId: string;
             /** @enum {string} */
             scheduleMode: "business" | "per_address";
             hours?: components["schemas"]["ScheduleWindow"][];
+            scheduleRules?: string | null;
+            addressRules?: string | null;
+            productRules?: string | null;
+            faqRules?: string | null;
         };
-        /** @description At least one field is required. Switching scheduleMode to business requires hours. */
+        /** @description At least one field is required. Switching scheduleMode to business requires hours. A fiscalId is validated against the sent or stored fiscalCountry. */
         ProfilePatch: {
             businessName?: string;
             phone?: string;
             contactName?: string;
             contactPhone?: string | null;
+            /**
+             * @description ISO 3166-1 alpha-2 country where the business is taxed (case-insensitive). Only EC is accepted today; other countries return UNSUPPORTED_FISCAL_COUNTRY.
+             * @example EC
+             * @enum {string}
+             */
+            fiscalCountry?: "EC";
+            /**
+             * @description For EC, a cédula (10 digits) or RUC (13 digits); invalid ids return INVALID_FISCAL_ID.
+             * @example 0102981693001
+             */
+            fiscalId?: string;
             /** @enum {string} */
             scheduleMode?: "business" | "per_address";
             hours?: components["schemas"]["ScheduleWindow"][];
+            /** @description Set to null to unsubscribe (remove plan from account). */
+            plan?: components["schemas"]["Plan"] | null;
+            scheduleRules?: string | null;
+            addressRules?: string | null;
+            productRules?: string | null;
+            faqRules?: string | null;
         };
         Address: {
             id: string;
@@ -406,11 +799,11 @@ export interface components {
              * @enum {string}
              */
             kind?: "product" | "service";
-            /** @description For products: unit price. For services: usually the lowest plan price (from price). 1500 with currency USD is 15.00. */
+            /** @description For products, unit price. For services, usually the lowest plan price. 1500 with currency USD is 15.00. */
             priceMinor: number;
             /** @description Optional AI guidance for a product unit price (discounts, conditions). */
             priceRules?: string | null;
-            /** @description Optional service-wide AI guidance that applies across plans (for example annual inscription fee). */
+            /** @description Optional service-wide AI guidance that applies across plans. */
             pricingRules?: string | null;
             /** @description Named plans for services. Empty for products. */
             plans?: components["schemas"]["PricePlan"][];
@@ -428,24 +821,38 @@ export interface components {
         ProductWrite: {
             name: string;
             description?: string | null;
-            /** @enum {string} */
+            /**
+             * @description Catalog item kind. Defaults to service when omitted.
+             * @enum {string}
+             */
             kind?: "product" | "service";
+            /** @description For products, unit price. For services, usually the lowest plan price. */
             priceMinor: number;
+            /** @description Optional AI guidance for a product unit price (discounts, conditions). */
             priceRules?: string | null;
+            /** @description Optional service-wide AI guidance that applies across plans. */
             pricingRules?: string | null;
+            /** @description Named plans for services. Empty for products. Defaults to []. */
             plans?: components["schemas"]["PricePlan"][];
             /** @example USD */
             currency: string;
+            /** @description Defaults to [] when omitted. Must be https URLs. */
             imageUrls?: string[];
         };
         ProductPatch: {
             name?: string;
             description?: string | null;
-            /** @enum {string} */
+            /**
+             * @description Catalog item kind. Services can be linked to schedule windows.
+             * @enum {string}
+             */
             kind?: "product" | "service";
             priceMinor?: number;
+            /** @description Optional AI guidance for a product unit price (discounts, conditions). */
             priceRules?: string | null;
+            /** @description Optional service-wide AI guidance that applies across plans. */
             pricingRules?: string | null;
+            /** @description Named plans for services. Empty for products. */
             plans?: components["schemas"]["PricePlan"][];
             currency?: string;
             imageUrls?: string[];
@@ -484,6 +891,34 @@ export interface components {
         FaqList: {
             items: components["schemas"]["Faq"][];
         };
+        WhatsAppConnectRequest: {
+            /** @description Exchangeable token code from FB.login authResponse (expires in ~30s). */
+            code: string;
+            /** @description Messaging account / WABA id from the WA_EMBEDDED_SIGNUP session event. */
+            wabaId: string;
+            /** @description Cloud API phone number id from the WA_EMBEDDED_SIGNUP session event. */
+            phoneNumberId: string;
+            /** @description Two-step verification PIN. Required unless skipRegister is true. */
+            pin?: string;
+            /** @description Set true for WhatsApp Business app coexistence (phone already registered). */
+            skipRegister?: boolean;
+        };
+        WhatsAppConnection: {
+            /** @enum {boolean} */
+            connected: true;
+            wabaId: string;
+            phoneNumberId: string;
+            /** @description Normalized display phone from Meta; also written to the account profile. */
+            phoneE164: string;
+            /** Format: date-time */
+            connectedAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        WhatsAppConnectionStatus: components["schemas"]["WhatsAppConnection"] | {
+            /** @enum {boolean} */
+            connected: false;
+        };
         Deleted: {
             /** @enum {boolean} */
             deleted: true;
@@ -508,6 +943,25 @@ export interface components {
             /** @enum {string} */
             authProvider: "email" | "google";
         };
+        Plan: {
+            name: string;
+            /** @description Short human-readable plan description. */
+            subtitle: string;
+            /** @description Monthly message cap. Integer for a hard limit, "unlimited" for no limit. */
+            messagesCap: number | "unlimited";
+            /** @description Address limit. Integer for a hard limit, "unlimited" for no limit. */
+            addressesCap: number | "unlimited";
+            /** @description Service limit. Integer for a hard limit, "unlimited" for no limit. */
+            servicesCap: number | "unlimited";
+            /** @description Product limit. Integer for a hard limit, "unlimited" for no limit. */
+            productsCap: number | "unlimited";
+            /** @description FAQ limit. Integer for a hard limit, "unlimited" for no limit. */
+            faqsCap: number | "unlimited";
+            /** @description Subscription price. */
+            price: number;
+            /** @enum {string} */
+            frequency: "monthly" | "annual";
+        };
         AuthSession: {
             message: string;
             authResponse: components["schemas"]["AuthTokens"];
@@ -519,6 +973,24 @@ export interface components {
         RefreshSession: {
             message: string;
             authResponse: components["schemas"]["AuthTokens"];
+        };
+        InstagramConnection: {
+            [key: string]: unknown;
+        };
+        InstagramConnectionStatus: {
+            [key: string]: unknown;
+        };
+        InstagramConnectRequest: {
+            [key: string]: unknown;
+        };
+        MessengerConnection: {
+            [key: string]: unknown;
+        };
+        MessengerConnectionStatus: {
+            [key: string]: unknown;
+        };
+        MessengerConnectRequest: {
+            [key: string]: unknown;
         };
     };
     responses: {
@@ -1042,6 +1514,334 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    getInstagramConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connection status (page access token is never returned) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InstagramConnectionStatus"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    disconnectInstagram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnected (or already disconnected) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {boolean} */
+                            connected: false;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    connectInstagram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstagramConnectRequest"];
+            };
+        };
+        responses: {
+            /** @description Instagram connected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InstagramConnection"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            /** @description Meta Graph API error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMessengerConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connection status (page access token is never returned) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MessengerConnectionStatus"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    disconnectMessenger: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnected (or already disconnected) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {boolean} */
+                            connected: false;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    connectMessenger: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessengerConnectRequest"];
+            };
+        };
+        responses: {
+            /** @description Messenger connected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MessengerConnection"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            /** @description Meta Graph API error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listFacebookPages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Facebook user access token from Facebook Login SDK */
+                    userAccessToken: string;
+                };
+            };
+        };
+        responses: {
+            /** @description List of pages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+            /** @description Meta Graph API error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancelSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Subscription cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    confirmPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: number;
+                    clientTransactionId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Payment result (approved or cancelled) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Transaction does not belong to this user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            500: components["responses"]["InternalError"];
+            /** @description Payphone API error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preparePayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    planName: string;
+                    /** @enum {string} */
+                    frequency: "monthly" | "annual";
+                };
+            };
+        };
+        responses: {
+            /** @description Payment preparation config */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description Plan already active */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     listProducts: {
         parameters: {
             query?: {
@@ -1221,6 +2021,103 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    getWhatsAppConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connection status (token is never returned) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WhatsAppConnectionStatus"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    disconnectWhatsApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnected (or already disconnected) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {boolean} */
+                            connected: false;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    connectWhatsApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppConnectRequest"];
+            };
+        };
+        responses: {
+            /** @description WhatsApp connected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WhatsAppConnection"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description Error response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Meta Graph API error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     confirmForgotPassword: {
@@ -1433,12 +2330,12 @@ export interface operations {
                     password: string;
                     firstName: string;
                     lastName: string;
-                    /** @description Must be true. User explicitly accepted the Terms & Conditions. */
+                    /** @description User explicitly accepted the Terms & Conditions. Must be true. */
                     acceptedTerms: boolean;
-                    /** @description Version identifier of the T&C the user accepted. */
+                    /** @description Version identifier of the T&C the user accepted (e.g. "1.0"). */
                     acceptedTermsVersion: string;
                     /**
-                     * @description User opted in to receive commercial communications. Defaults to false.
+                     * @description User opted in to receive marketing communications. Defaults to false.
                      * @default false
                      */
                     marketing?: boolean;
@@ -1512,6 +2409,208 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    listPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plans catalog */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            plans: components["schemas"]["Plan"][];
+                        };
+                    };
+                };
+            };
+            500: components["responses"]["InternalError"];
+        };
+    };
+    verifyMetaWebhook: {
+        parameters: {
+            query: {
+                "hub.mode": "subscribe";
+                "hub.verify_token": string;
+                "hub.challenge": string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Verification accepted. Body is hub.challenge as text/plain. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Verify token mismatch or missing configuration */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            500: components["responses"]["InternalError"];
+        };
+    };
+    receiveMetaWebhook: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Meta webhook signature (`sha256=` + hex HMAC-SHA256 of the raw body). Required
+                 *     once Secrets Manager `appSecret` is a real value; optional while it is REPLACE_ME.
+                 */
+                "X-Hub-Signature-256"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    object: "whatsapp_business_account" | "page";
+                    entry: Record<string, never>[];
+                    /**
+                     * @description Respondi test harness only. When true, runs the full reply pipeline but
+                     *     does not call the channel send API. Meta webhooks omit this field.
+                     */
+                    isSimulation?: boolean;
+                    /**
+                     * @description Respondi test harness only. When true, deletes any existing conversation
+                     *     for the sender before processing so history starts empty.
+                     *     Meta webhooks omit this field.
+                     */
+                    startClean?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Webhook accepted; includes the channel-specific outbound message body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Channel-specific outbound payload (WhatsApp Cloud API or Messenger Send API) */
+                        channelMessage: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Invalid payload, unsupported channel, or missing message content */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid signature */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Webhook secret is not configured */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description No account owns the business identifier in the payload */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /**
+             * @description Message is not business-related, or it is business-related but account
+             *     data cannot answer it (no outbound message is produced).
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Monthly conversation or message quota exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            500: components["responses"]["InternalError"];
+        };
+    };
+    payphoneWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Notification acknowledged */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            500: components["responses"]["InternalError"];
         };
     };
 }

@@ -43,11 +43,12 @@ export default function TermsPage() {
         <h2 className="text-section">Qué incluye Respondi</h2>
         <p className="text-body text-ink">
           Respondi automatiza respuestas en español a consultas frecuentes
-          recibidas por WhatsApp, usando la información que el negocio
-          configura. Para activarlo debes vincular una cuenta compatible y
-          mantener las autorizaciones correspondientes. La entrega de mensajes
-          y algunas funciones dependen de WhatsApp y de la disponibilidad de
-          sus servicios. Las respuestas automáticas pueden contener errores.
+          recibidas por WhatsApp, Messenger e Instagram, usando la información
+          que el negocio configura. Para activarlo debes vincular una cuenta
+          compatible y mantener las autorizaciones correspondientes. La entrega
+          de mensajes y algunas funciones dependen de cada plataforma y de la
+          disponibilidad de sus servicios. Las respuestas automáticas pueden
+          contener errores.
           Revisa y actualiza la información de tu negocio y atiende las
           consultas que requieran intervención humana.
         </p>
@@ -58,7 +59,8 @@ export default function TermsPage() {
         <p className="text-body text-ink">
           Protege tus credenciales, informa cualquier acceso no autorizado y
           conecta únicamente cuentas que estés autorizado a gestionar. Usa
-          Respondi de conformidad con la ley y las políticas de WhatsApp.
+          Respondi de conformidad con la ley y las políticas de cada
+          plataforma conectada (WhatsApp, Messenger, Instagram).
           Quedan prohibidos el envío de spam, la suplantación, el fraude y el
           uso del servicio para recopilar o tratar datos de forma ilícita. El
           negocio conserva la titularidad de la información que proporciona y
@@ -76,7 +78,8 @@ export default function TermsPage() {
           primer cobro se realiza al confirmar la contratación del plan. Los
           medios de pago y la facturación disponibles se muestran en el
           proceso de suscripción. El plan incluye las respuestas automáticas
-          por WhatsApp con la información que configures sobre tu negocio.
+          por WhatsApp, Messenger e Instagram con la información que configures
+          sobre tu negocio.
         </p>
         <p className="text-body text-ink">
           Puedes cancelar desde tu cuenta de Respondi o escribiendo a{" "}
@@ -96,12 +99,12 @@ export default function TermsPage() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-section">
-          Costos de Meta y WhatsApp Business Platform
+          Costos de Meta (WhatsApp, Messenger, Instagram)
         </h2>
         <p className="text-body text-ink">
-          Al conectar WhatsApp, Meta (WhatsApp Business Platform / Cloud API)
-          puede pedirte que agregues un método de pago en tu cuenta de Meta.
-          Ese método de pago lo gestionas tú directamente con Meta.{" "}
+          Al conectar WhatsApp, Messenger o Instagram, Meta puede pedirte que
+          agregues un método de pago en tu cuenta de Meta. Ese método de pago
+          lo gestionas tú directamente con Meta.{" "}
           <strong className="font-semibold">
             Respondi no cobra por los mensajes de Meta, no administra ese medio
             de pago y no es responsable de los cargos que Meta aplique a tu

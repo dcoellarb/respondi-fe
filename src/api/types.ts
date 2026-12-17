@@ -21,6 +21,7 @@ export type FaqCreate = Schemas["FaqCreate"];
 export type FaqReplace = Schemas["FaqReplace"];
 export type FaqPatch = Schemas["FaqPatch"];
 export type FaqList = Schemas["FaqList"];
+export type Plan = Schemas["Plan"];
 export type Deleted = Schemas["Deleted"];
 export type Message = Schemas["Message"];
 export type AuthTokens = Schemas["AuthTokens"];
@@ -98,4 +99,86 @@ export type WhatsAppConnectRequest = {
   phoneNumberId: string;
   pin?: string;
   skipRegister?: boolean;
+};
+
+/** Connected Messenger page link. */
+export type MessengerConnection = {
+  connected: true;
+  pageId: string;
+  pageName: string;
+  connectedAt: string;
+  updatedAt: string;
+};
+
+export type MessengerDisconnected = {
+  connected: false;
+};
+
+export type MessengerConnectionStatus =
+  | MessengerConnection
+  | MessengerDisconnected;
+
+export type MessengerConnectRequest = {
+  userAccessToken: string;
+  pageId: string;
+};
+
+/** Connected Instagram Business account. */
+export type InstagramConnection = {
+  connected: true;
+  igUserId: string;
+  igUsername: string;
+  pageId: string;
+  connectedAt: string;
+  updatedAt: string;
+};
+
+export type InstagramDisconnected = {
+  connected: false;
+};
+
+export type InstagramDisconnectedResponse = {
+  disconnected: true;
+};
+
+export type InstagramConnectionStatus =
+  | InstagramConnection
+  | InstagramDisconnected;
+
+export type InstagramConnectRequest = {
+  userAccessToken: string;
+  pageId: string;
+};
+
+/* ─── Payphone subscription payments ─── */
+
+export type PaymentPrepareRequest = {
+  planName: string;
+  frequency: string;
+};
+
+export type PaymentPrepareResponse = {
+  clientTransactionId: string;
+  payphoneToken: string;
+  storeId: string;
+  payphonePlanId: string;
+  currency: string;
+};
+
+export type PaymentConfirmRequest = {
+  id: number;
+  clientTransactionId: string;
+};
+
+export type PaymentConfirmResponse = {
+  status: "approved" | "cancelled";
+  transactionId?: number;
+  /** Activated plan. `null` for approved payments that are not tied to a plan. */
+  plan?: (Pick<Plan, "name" | "frequency"> & Partial<Pick<Plan, "price">>) | null;
+  message?: string;
+};
+
+export type PaymentCancelResponse = {
+  status: "cancelled";
+  message: string;
 };

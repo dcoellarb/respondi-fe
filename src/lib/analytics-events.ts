@@ -34,6 +34,27 @@ export const ANALYTICS_EVENTS = {
   /** Login API failed. */
   LOGIN_FAILED: "login_failed",
 
+  /** User landed on /recuperar-contrasena. */
+  FORGOT_PASSWORD_PAGE_VIEW: "forgot_password_page_view",
+
+  /** User submitted the email to request a reset code. */
+  FORGOT_PASSWORD_SUBMIT: "forgot_password_submit",
+
+  /** Reset code request succeeded (200). */
+  FORGOT_PASSWORD_CODE_SENT: "forgot_password_code_sent",
+
+  /** Reset code request failed (4xx). */
+  FORGOT_PASSWORD_FAILED: "forgot_password_failed",
+
+  /** User submitted the new password + code form. */
+  FORGOT_PASSWORD_CONFIRM_SUBMIT: "forgot_password_confirm_submit",
+
+  /** Password was successfully reset. */
+  FORGOT_PASSWORD_COMPLETED: "forgot_password_completed",
+
+  /** Confirm reset failed (bad code, expired, etc.). */
+  FORGOT_PASSWORD_CONFIRM_FAILED: "forgot_password_confirm_failed",
+
   /** Click on "Ver cómo funciona" / nav to #como-funciona. */
   HOW_IT_WORKS_CLICK: "how_it_works_click",
 
@@ -103,9 +124,13 @@ export type AnalyticsSource =
 export const ANALYTICS_SECTIONS = {
   NEGOCIO: "negocio",
   WHATSAPP: "whatsapp",
+  CONEXIONES: "conexiones",
+  INSTAGRAM: "instagram",
+  MESSENGER: "messenger",
   PRODUCTOS: "productos",
   DIRECCIONES: "direcciones",
   PREGUNTAS: "preguntas",
+  SUSCRIPCION: "suscripcion",
 } as const;
 
 export type AnalyticsSection =

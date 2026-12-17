@@ -6,38 +6,95 @@ import {
   type FormikHelpers,
   type FormikTouched,
 } from "formik";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as Yup from "yup";
 import { listProducts, putProduct } from "@/api/account";
 import {
   useAccount,
   useCreateProduct,
   useDeleteProduct,
+  usePatchAccount,
+  usePlans,
   useProducts,
 } from "@/api/hooks";
 import { queryKeys } from "@/api/query-keys";
 import type { Product, ProductWrite } from "@/api/types";
 import { accountNav } from "@/components/account/account-nav";
 import { AccountSectionAnalytics } from "@/components/account/account-section-analytics";
-import { KindHelp } from "@/components/account/kind-help";
+import { FormFooter } from "@/components/account/form-footer";
+import { SectionHeader } from "@/components/account/section-header";
+import { OnboardingProgress } from "@/components/account/onboarding-progress";
+import {
+  UpgradePlanCallout,
+  buildSalesMailto,
+} from "@/components/account/upgrade-plan-callout";
 import { useAccordionOpenIds } from "@/components/account/use-accordion-open-ids";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SkeletonList } from "@/components/ui/skeleton";
 import { Callout } from "@/components/ui/callout";
+import { CurrencySelect } from "@/components/ui/currency-select";
+import { SortableList, SortableItem, DragHandle } from "@/components/ui/sortable-list";
 import { TextArea } from "@/components/ui/text-area";
 import { TextField } from "@/components/ui/text-field";
+import { UndoBanner } from "@/components/ui/undo-banner";
 import {
   trackAccountSectionSaveFailed,
   trackAccountSectionSaveSuccess,
 } from "@/lib/account-analytics";
 import { ANALYTICS_SECTIONS } from "@/lib/analytics-events";
 import { accountErrorMessage } from "@/lib/account-messages";
+import { cn } from "@/lib/cn";
+import { nextOnboardingSection } from "@/lib/onboarding";
 import {
   PRICE_DECIMAL_PATTERN,
   formatMinorAsDecimal,
   parseDecimalToMinor,
 } from "@/lib/money";
 import { parseProductMeta, stripProductMeta } from "@/lib/product-meta";
+import { useUndoDelete } from "@/hooks/use-undo-delete";
+import { useDraft, DraftSync } from "@/hooks/use-draft";
+import { ScrollToError } from "@/hooks/use-scroll-to-error";
+import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
+import { arrayMove } from "@dnd-kit/sortable";
 import { useQueryClient } from "@tanstack/react-query";
+
+function UnsavedGuard({ dirty, isSubmitting }: { dirty: boolean; isSubmitting: boolean }) {
+  useUnsavedChangesWarning(dirty && !isSubmitting);
+  return null;
+}
+
+function AutoExpandErrors({
+  submitCount,
+  errors,
+  items,
+  accordion,
+}: {
+  submitCount: number;
+  errors: FormikErrors<ProductsFormValues>;
+  items: { clientId: string }[];
+  accordion: { openOnly: (id: string) => void };
+}) {
+  const prevRef = useRef(0);
+  useEffect(() => {
+    if (submitCount <= prevRef.current) return;
+    prevRef.current = submitCount;
+    if (!Array.isArray(errors?.items)) return;
+    const idx = (errors.items as (FormikErrors<ProductEntry> | undefined)[]).findIndex(
+      (e) => e != null,
+    );
+    if (idx >= 0 && items[idx]) {
+      accordion.openOnly(items[idx].clientId);
+      requestAnimationFrame(() => {
+        document
+          .getElementById(`item-${items[idx].clientId}`)
+          ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    }
+  }, [submitCount]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
 
 const productosNav = accountNav.find(
   (item) => item.href === "/cuenta/productos",
@@ -49,6 +106,10 @@ const PLANS_MAX = 10;
 const PLAN_NAME_MAX = 80;
 const RULES_MAX = 2000;
 const DEFAULT_CURRENCY = "USD";
+
+/** Base caps when the user has no plan (basic tier). */
+const SERVICES_BASE_CAP = 10;
+const PRODUCTS_BASE_CAP = 0;
 
 type PlanEntry = {
   name: string;
@@ -67,10 +128,12 @@ type ProductEntry = {
   pricingRules: string;
   plans: PlanEntry[];
   currency: string;
+  imageUrl: string;
 };
 
 type ProductsFormValues = {
   items: ProductEntry[];
+  productRules: string;
 };
 
 function newClientId() {
@@ -97,6 +160,7 @@ function emptyProductEntry(
     pricingRules: "",
     plans: kind === "service" ? [emptyPlan()] : [],
     currency: DEFAULT_CURRENCY,
+    imageUrl: "",
   };
 }
 
@@ -138,11 +202,12 @@ function entryFromProduct(product: Product): ProductEntry {
     pricingRules: product.pricingRules ?? meta?.pricingRules ?? "",
     plans,
     currency: product.currency || DEFAULT_CURRENCY,
+    imageUrl: product.imageUrls?.[0] ?? "",
   };
 }
 
-function productTitle(entry: ProductEntry, index: number) {
-  return entry.name.trim() || `Ítem ${index + 1}`;
+function productTitle(entry: ProductEntry, displayIndex: number) {
+  return entry.name.trim() || `Ítem ${displayIndex + 1}`;
 }
 
 function priceSummary(entry: ProductEntry) {
@@ -186,7 +251,7 @@ function toProductWrite(entry: ProductEntry): ProductWrite {
       pricingRules: entry.pricingRules.trim() || null,
       plans,
       currency,
-      imageUrls: [],
+      imageUrls: entry.imageUrl.trim() ? [entry.imageUrl.trim()] : [],
     };
   }
 
@@ -204,7 +269,7 @@ function toProductWrite(entry: ProductEntry): ProductWrite {
     pricingRules: null,
     plans: [],
     currency,
-    imageUrls: [],
+    imageUrls: entry.imageUrl.trim() ? [entry.imageUrl.trim()] : [],
   };
 }
 
@@ -344,6 +409,10 @@ async function validateProductsForm(
     errors.items = itemErrors;
   }
 
+  if (values.productRules && values.productRules.length > RULES_MAX) {
+    errors.productRules = `Máximo ${RULES_MAX} caracteres.`;
+  }
+
   return errors;
 }
 async function fetchAllProducts() {
@@ -357,9 +426,50 @@ async function fetchAllProducts() {
   return items;
 }
 
+/** Returns true when a plan cap allows at least one item of that kind. */
+function capAllows(cap: number | "unlimited" | undefined): boolean {
+  if (cap === "unlimited") return true;
+  if (typeof cap === "number") return cap > 0;
+  return false;
+}
+
+/** Returns the numeric limit from a plan cap, or Infinity for "unlimited". */
+function capLimit(cap: number | "unlimited" | undefined): number {
+  if (cap === "unlimited") return Infinity;
+  if (typeof cap === "number") return cap;
+  return Infinity;
+}
+
 export function ProductsPage() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const account = useAccount();
+  const plansQuery = usePlans();
+  const plan = account.data?.plan ?? null;
+  const allPlans = plansQuery.data ?? [];
+  const isTopPlan =
+    plan != null &&
+    allPlans.length > 0 &&
+    allPlans.every((p) => p.price <= plan.price);
+  /** Tracks whether a save should navigate after success. */
+  const postSaveActionRef = useRef<"plans" | "sales" | null>(null);
+
+  const showServicesTab = plan ? capAllows(plan.servicesCap) : true;
+  const showProductsTab = plan ? capAllows(plan.productsCap) : false;
+  const servicesLimit = plan
+    ? capLimit(plan.servicesCap)
+    : SERVICES_BASE_CAP;
+  const productsLimit = plan
+    ? capLimit(plan.productsCap)
+    : PRODUCTS_BASE_CAP;
+
+  const defaultTab: "service" | "product" = showServicesTab
+    ? "service"
+    : "product";
+
+  const [activeTab, setActiveTab] = useState<"service" | "product">(defaultTab);
+
+  const patchAccount = usePatchAccount();
   const productsQuery = useProducts(
     { limit: 50 },
     { enabled: Boolean(account.data) },
@@ -368,17 +478,29 @@ export function ProductsPage() {
   const deleteProduct = useDeleteProduct();
   const [formError, setFormError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  /** Counts successful saves so the footer can flash "✓ Guardado". */
+  const saveCountRef = useRef(0);
+  const [saveCount, setSaveCount] = useState(0);
+
+  const undo = useUndoDelete<ProductEntry>();
+
+  const draft = useDraft<ProductsFormValues>("productos");
+  /** True when the user has no products yet (first-time setup). */
+  const isCreating = (productsQuery.data?.items ?? []).length === 0;
 
   const initialValues = useMemo<ProductsFormValues>(() => {
     const items = productsQuery.data?.items ?? [];
-    if (items.length === 0) {
-      return { items: [emptyProductEntry()] };
-    }
-    return { items: items.map(entryFromProduct) };
-  }, [productsQuery.data?.items]);
+    const productRules = account.data?.productRules ?? "";
+    const base =
+      items.length === 0
+        ? { items: [emptyProductEntry(defaultTab)], productRules }
+        : { items: items.map(entryFromProduct), productRules };
+    const saved = draft.loadDraft();
+    return saved ?? base;
+  }, [productsQuery.data?.items, defaultTab, account.data?.productRules]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const initialOpenId = initialValues.items[0]?.clientId ?? null;
-  const accordion = useAccordionOpenIds(initialOpenId);
+  // All items start collapsed; newly added items open via accordion.openOnly().
+  const accordion = useAccordionOpenIds(null);
 
   async function onSubmit(
     values: ProductsFormValues,
@@ -386,6 +508,7 @@ export function ProductsPage() {
   ) {
     setFormError(null);
     setSavedMessage(null);
+    undo.dismiss();
 
     if (!account.data) {
       setFormError("Primero guarda los datos del negocio.");
@@ -419,6 +542,10 @@ export function ProductsPage() {
         }
       }
 
+      await patchAccount.mutateAsync({
+        productRules: values.productRules.trim() || null,
+      });
+
       await queryClient.invalidateQueries({
         queryKey: queryKeys.products.all,
       });
@@ -427,9 +554,31 @@ export function ProductsPage() {
         pagePath: "/cuenta/productos",
         itemCount: values.items.length,
       });
-      setSavedMessage("Productos y servicios guardados.");
-      helpers.setSubmitting(false);
+      draft.clearDraft();
+
+      const action = postSaveActionRef.current;
+      postSaveActionRef.current = null;
+      if (action === "plans") {
+        router.push("/cuenta/suscripcion");
+        return;
+      }
+      if (action === "sales") {
+        window.location.href = buildSalesMailto();
+        return;
+      }
+
+      if (isCreating) {
+        // Wizard mode — advance to the next onboarding section.
+        const next = nextOnboardingSection("productos");
+        router.push(next?.href ?? "/cuenta");
+      } else {
+        // Edit mode — stay on page, show saved indicator.
+        saveCountRef.current += 1;
+        setSaveCount(saveCountRef.current);
+        helpers.setSubmitting(false);
+      }
     } catch (error) {
+      postSaveActionRef.current = null;
       trackAccountSectionSaveFailed(
         ANALYTICS_SECTIONS.PRODUCTOS,
         error,
@@ -441,12 +590,7 @@ export function ProductsPage() {
   }
 
   if (account.isLoading || (account.data && productsQuery.isLoading)) {
-    return (
-      <div className="flex flex-col gap-4">
-        <h1 className="text-page-title">{productosNav.label}</h1>
-        <p className="text-body text-muted">Cargando productos y servicios…</p>
-      </div>
-    );
+    return <SkeletonList items={3} />;
   }
 
   if (account.isError) {
@@ -456,6 +600,9 @@ export function ProductsPage() {
         <p role="alert" className="form-error text-body font-semibold">
           {accountErrorMessage(account.error)}
         </p>
+        <Button type="button" onClick={() => void account.refetch()}>
+          Reintentar
+        </Button>
       </div>
     );
   }
@@ -489,13 +636,14 @@ export function ProductsPage() {
   return (
     <div className="flex flex-col gap-6">
       <AccountSectionAnalytics section={ANALYTICS_SECTIONS.PRODUCTOS} />
-      <h1 className="text-page-title">{productosNav.label}</h1>
+      <SectionHeader title={productosNav.label} />
+      <OnboardingProgress currentSection="productos" isCreating={isCreating} />
 
       <Formik<ProductsFormValues>
         initialValues={initialValues}
         enableReinitialize
         validate={validateProductsForm}
-        validateOnBlur={false}
+        validateOnBlur
         validateOnChange={false}
         onSubmit={onSubmit}
       >
@@ -503,32 +651,105 @@ export function ProductsPage() {
           values,
           errors,
           touched,
+          dirty,
           handleChange,
           handleBlur,
           handleSubmit,
           isSubmitting,
           setFieldValue,
           submitCount,
+          submitForm,
         }) => {
-          function addItem(kind: "product" | "service") {
-            const entry = emptyProductEntry(kind);
+          function addItem() {
+            if (atCap) return;
+            const entry = emptyProductEntry(activeTab);
             void setFieldValue("items", [...values.items, entry]);
             accordion.openOnly(entry.clientId);
           }
 
           function removeItem(clientId: string) {
-            if (values.items.length <= 1) {
-              const replacement = emptyProductEntry();
+            const idx = values.items.findIndex(
+              (e) => e.clientId === clientId,
+            );
+            const item = values.items[idx];
+            if (item) {
+              undo.capture(
+                item,
+                idx,
+                item.name.trim() || "Ítem sin nombre",
+              );
+            }
+
+            const remaining = values.items.filter(
+              (entry) => entry.clientId !== clientId,
+            );
+            const tabRemaining = remaining.filter(
+              (entry) => entry.kind === activeTab,
+            );
+
+            if (remaining.length === 0) {
+              // Last item overall — replace with empty of current tab kind
+              const replacement = emptyProductEntry(activeTab);
               void setFieldValue("items", [replacement]);
               accordion.replaceOpenIds([replacement.clientId]);
               return;
             }
-            const next = values.items.filter(
-              (entry) => entry.clientId !== clientId,
-            );
-            void setFieldValue("items", next);
+
+            if (tabRemaining.length === 0) {
+              // Last of this tab — just remove, show empty state
+              void setFieldValue("items", remaining);
+              accordion.close(clientId);
+              return;
+            }
+
+            void setFieldValue("items", remaining);
             accordion.close(clientId);
           }
+
+          function reorderItems(activeId: string, overId: string) {
+            const oldIndex = values.items.findIndex(
+              (e) => e.clientId === activeId,
+            );
+            const newIndex = values.items.findIndex(
+              (e) => e.clientId === overId,
+            );
+            if (oldIndex !== -1 && newIndex !== -1) {
+              void setFieldValue(
+                "items",
+                arrayMove(values.items, oldIndex, newIndex),
+              );
+              if (!isCreating) {
+                // Auto-save reorder in edit mode.
+                requestAnimationFrame(() => void submitForm());
+              }
+            }
+          }
+
+          function restoreItem(item: ProductEntry, index: number) {
+            const next = [...values.items];
+            next.splice(index, 0, item);
+            void setFieldValue("items", next);
+            accordion.openOnly(item.clientId);
+          }
+
+          // Map items for the active tab, keeping their original indices.
+          const filteredItems = values.items
+            .map((entry, index) => ({ entry, index }))
+            .filter(({ entry }) => entry.kind === activeTab);
+
+          const activeLimit =
+            activeTab === "service" ? servicesLimit : productsLimit;
+          const atCap = filteredItems.length >= activeLimit;
+
+          const addLabel =
+            activeTab === "service"
+              ? "+ Agregar servicio"
+              : "+ Agregar producto";
+
+          const emptyState =
+            activeTab === "service"
+              ? { icon: "🛎️", title: "No tienes servicios", desc: "Agrega tu primer servicio para que tus clientes puedan consultarlo." }
+              : { icon: "📦", title: "No tienes productos", desc: "Agrega tu primer producto con precio, descripción y foto." };
 
           return (
             <form
@@ -536,232 +757,343 @@ export function ProductsPage() {
               onSubmit={handleSubmit}
               noValidate
             >
+              <UnsavedGuard dirty={dirty} isSubmitting={isSubmitting} />
+              <DraftSync values={values} dirty={dirty} draftKey="productos" />
+              <ScrollToError submitCount={submitCount} errors={errors} />
+              <AutoExpandErrors
+                submitCount={submitCount}
+                errors={errors}
+                items={values.items}
+                accordion={accordion}
+              />
+              {/* Tabs */}
+              <div className="flex gap-1 rounded-control border border-border bg-canvas p-1">
+                {showServicesTab ? (
+                  <button
+                    type="button"
+                    className={cn(
+                      "rounded-control px-4 py-2 text-label font-semibold transition-colors",
+                      activeTab === "service"
+                        ? "bg-surface text-ink shadow-sm"
+                        : "text-muted hover:text-ink",
+                    )}
+                    onClick={() => setActiveTab("service")}
+                  >
+                    Servicios
+                  </button>
+                ) : null}
+                {showProductsTab ? (
+                  <button
+                    type="button"
+                    className={cn(
+                      "rounded-control px-4 py-2 text-label font-semibold transition-colors",
+                      activeTab === "product"
+                        ? "bg-surface text-ink shadow-sm"
+                        : "text-muted hover:text-ink",
+                    )}
+                    onClick={() => setActiveTab("product")}
+                  >
+                    Productos
+                  </button>
+                ) : null}
+              </div>
+
+              {/* Proactive upgrade: unlock products tab */}
+              {!showProductsTab && !isTopPlan ? (
+                <UpgradePlanCallout
+                  isTopPlan={isTopPlan}
+                  isSubmitting={isSubmitting}
+                  description="Tu plan actual solo incluye servicios. Con un plan superior puedes agregar productos con precios, fotos y descripción."
+                  buttonLabel="Ver Planes"
+                  onUpgradeClick={() => {
+                    postSaveActionRef.current = "plans";
+                    void submitForm();
+                  }}
+                />
+              ) : null}
+
+              {/* ── Rules for AI — above the items array ── */}
+              <details className="group/prules rounded-control border border-border bg-surface">
+                <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 select-none [&::-webkit-details-marker]:hidden">
+                  <span
+                    className="text-meta text-muted transition-transform group-open/prules:rotate-90"
+                    aria-hidden
+                  >
+                    ▸
+                  </span>
+                  <h2 className="text-section font-semibold text-muted">
+                    Reglas de productos para el asistente
+                  </h2>
+                </summary>
+                <div className="flex flex-col gap-2 border-t border-border px-4 py-4">
+                  <TextArea
+                    label="Reglas o contexto adicional"
+                    name="productRules"
+                    autoCapitalize="sentences"
+                    value={values.productRules}
+                    onChange={handleChange}
+                    onBlur={handleBlur}
+                    hint="Texto libre que el asistente AI usará para interpretar mejor tus productos y servicios. Máximo 2000 caracteres."
+                    error={showError(
+                      submitCount,
+                      touched.productRules,
+                      errors.productRules,
+                    )}
+                    disabled={isSubmitting}
+                    maxLength={2000}
+                    example="Todos los planes incluyen acceso a duchas y vestidores"
+                  />
+                </div>
+              </details>
+
+              <UndoBanner undo={undo} onRestore={restoreItem} />
+
+              {/* Item list */}
               <div className="flex flex-col gap-2">
-                {values.items.map((entry, index) => {
-                  const isOpen = accordion.isOpen(entry.clientId);
-                  const entryErrors = Array.isArray(errors.items)
-                    ? (errors.items[index] as
-                        | FormikErrors<ProductEntry>
-                        | undefined)
-                    : undefined;
-                  const entryTouched = Array.isArray(touched.items)
-                    ? (touched.items[index] as
-                        | FormikTouched<ProductEntry>
-                        | undefined)
-                    : undefined;
-                  const summary = priceSummary(entry);
+                {filteredItems.length === 0 ? (
+                  <EmptyState
+                    icon={emptyState.icon}
+                    title={emptyState.title}
+                    description={emptyState.desc}
+                    action={
+                      !atCap ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          disabled={isSubmitting}
+                          onClick={addItem}
+                        >
+                          {addLabel}
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                ) : (
+                  <SortableList
+                    items={filteredItems.map(({ entry }) => entry.clientId)}
+                    onReorder={reorderItems}
+                    disabled={isSubmitting}
+                  >
+                  {filteredItems.map(({ entry, index }, displayIndex) => {
+                    const isOpen = accordion.isOpen(entry.clientId);
+                    const entryErrors = Array.isArray(errors.items)
+                      ? (errors.items[index] as
+                          | FormikErrors<ProductEntry>
+                          | undefined)
+                      : undefined;
+                    const entryTouched = Array.isArray(touched.items)
+                      ? (touched.items[index] as
+                          | FormikTouched<ProductEntry>
+                          | undefined)
+                      : undefined;
+                    const summary = priceSummary(entry);
 
-                  return (
-                    <div
-                      key={entry.clientId}
-                      className="overflow-hidden rounded-control border border-border bg-surface"
-                    >
-                      <button
-                        type="button"
-                        className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset"
-                        aria-expanded={isOpen}
-                        onClick={() => accordion.toggleOpen(entry.clientId)}
+                    return (
+                      <SortableItem key={entry.clientId} id={entry.clientId} disabled={isSubmitting}>
+                        {(listeners) => (
+                      <div
+                        id={`item-${entry.clientId}`}
+                        className="overflow-hidden rounded-control border border-border bg-surface"
                       >
-                        <span className="flex min-w-0 flex-col gap-1">
-                          <span className="truncate text-label font-semibold text-ink">
-                            {productTitle(entry, index)}
-                          </span>
-                          <span className="text-meta text-muted">
-                            {entry.kind === "service"
-                              ? "Servicio"
-                              : "Producto"}
-                            {summary ? ` · ${summary}` : null}
-                          </span>
-                        </span>
-                        <span className="text-meta text-muted" aria-hidden>
-                          {isOpen ? "−" : "+"}
-                        </span>
-                      </button>
-
-                      {isOpen ? (
-                        <div className="flex flex-col gap-5 border-t border-border px-4 py-4">
-                          <fieldset className="flex flex-col gap-3">
-                            <legend className="sr-only">Tipo</legend>
-                            <div className="flex items-center gap-2">
-                              <span className="text-label text-ink">Tipo</span>
-                              <KindHelp />
-                            </div>
-                            <div className="flex flex-col gap-2 sm:flex-row sm:gap-6">
-                              <label className="flex min-h-11 items-center gap-3">
-                                <input
-                                  type="radio"
-                                  name={`items.${index}.kind`}
-                                  checked={entry.kind === "service"}
-                                  onChange={() => {
-                                    void setFieldValue(
-                                      `items.${index}.kind`,
-                                      "service",
-                                    );
-                                    void setFieldValue(
-                                      `items.${index}.plans`,
-                                      entry.plans.length > 0
-                                        ? entry.plans
-                                        : [emptyPlan()],
-                                    );
-                                    void setFieldValue(
-                                      `items.${index}.price`,
-                                      "",
-                                    );
-                                  }}
-                                  className="size-5 accent-brand"
-                                  disabled={isSubmitting}
-                                />
-                                <span className="text-body text-ink">
-                                  Servicio
+                        <div className="flex items-center">
+                          <DragHandle listeners={listeners} disabled={isSubmitting} />
+                          <button
+                            type="button"
+                            className="flex min-h-11 flex-1 items-center justify-between gap-3 pr-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset"
+                            aria-expanded={isOpen}
+                            onClick={() =>
+                              accordion.toggleOpen(entry.clientId)
+                            }
+                          >
+                            <span className="flex min-w-0 flex-col gap-1">
+                              <span className="truncate text-label font-semibold text-ink">
+                                {productTitle(entry, displayIndex)}
+                              </span>
+                              {summary ? (
+                                <span className="text-meta text-muted">
+                                  {summary}
                                 </span>
-                              </label>
-                              <label className="flex min-h-11 items-center gap-3">
-                                <input
-                                  type="radio"
-                                  name={`items.${index}.kind`}
-                                  checked={entry.kind === "product"}
-                                  onChange={() => {
-                                    void setFieldValue(
-                                      `items.${index}.kind`,
-                                      "product",
-                                    );
-                                    void setFieldValue(
-                                      `items.${index}.plans`,
-                                      [],
-                                    );
-                                  }}
-                                  className="size-5 accent-brand"
-                                  disabled={isSubmitting}
-                                />
-                                <span className="text-body text-ink">
-                                  Producto
+                              ) : null}
+                            </span>
+                            <span
+                              className="text-meta text-muted"
+                              aria-hidden
+                            >
+                              {isOpen ? "−" : "+"}
+                            </span>
+                          </button>
+                        </div>
+
+                        {isOpen ? (
+                          <div className="flex flex-col gap-4 border-t border-border px-4 py-4">
+                            {/* ── Service / Product details (expanded by default) ── */}
+                            <details
+                              open
+                              className="group/details rounded-control border border-border bg-surface"
+                            >
+                              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 select-none [&::-webkit-details-marker]:hidden">
+                                <span
+                                  className="text-meta text-muted transition-transform group-open/details:rotate-90"
+                                  aria-hidden
+                                >
+                                  ▸
                                 </span>
-                              </label>
-                            </div>
-                          </fieldset>
+                                <h3 className="text-section font-semibold text-ink">
+                                  {entry.kind === "service"
+                                    ? "Detalles del servicio"
+                                    : "Detalles del producto"}
+                                </h3>
+                              </summary>
+                              <div className="flex flex-col gap-5 border-t border-border px-4 py-4">
+                                <TextField
+                                  label="Nombre"
+                                  name={`items.${index}.name`}
+                                  autoCapitalize="sentences"
+                                  enterKeyHint="next"
+                                  value={entry.name}
+                                  onChange={handleChange}
+                                  onBlur={handleBlur}
+                                  error={showError(
+                                    submitCount,
+                                    entryTouched?.name,
+                                    entryErrors?.name,
+                                  )}
+                                  disabled={isSubmitting}
+                                  maxLength={NAME_MAX}
+                                  required
+                                  example="Combo Familiar"
+                                />
 
-                          <TextField
-                            label="Nombre"
-                            name={`items.${index}.name`}
-                            autoCapitalize="sentences"
-                            enterKeyHint="next"
-                            value={entry.name}
-                            onChange={handleChange}
-                            onBlur={handleBlur}
-                            error={showError(
-                              submitCount,
-                              entryTouched?.name,
-                              entryErrors?.name,
-                            )}
-                            disabled={isSubmitting}
-                            maxLength={NAME_MAX}
-                          />
+                                <TextArea
+                                  label="Descripción"
+                                  name={`items.${index}.description`}
+                                  autoCapitalize="sentences"
+                                  value={entry.description}
+                                  onChange={handleChange}
+                                  onBlur={handleBlur}
+                                  hint={`Hasta ${DESCRIPTION_MAX} caracteres.`}
+                                  error={showError(
+                                    submitCount,
+                                    entryTouched?.description,
+                                    entryErrors?.description,
+                                  )}
+                                  disabled={isSubmitting}
+                                  maxLength={DESCRIPTION_MAX}
+                                  required
+                                  example="4 hamburguesas, papas y bebidas"
+                                />
 
-                          <TextArea
-                            label="Descripción"
-                            name={`items.${index}.description`}
-                            autoCapitalize="sentences"
-                            value={entry.description}
-                            onChange={handleChange}
-                            onBlur={handleBlur}
-                            hint={`Hasta ${DESCRIPTION_MAX} caracteres.`}
-                            error={showError(
-                              submitCount,
-                              entryTouched?.description,
-                              entryErrors?.description,
-                            )}
-                            disabled={isSubmitting}
-                            maxLength={DESCRIPTION_MAX}
-                          />
+                                <TextField
+                                  label="URL de imagen"
+                                  name={`items.${index}.imageUrl`}
+                                  value={entry.imageUrl}
+                                  onChange={handleChange}
+                                  onBlur={handleBlur}
+                                  hint="Pega la URL de una imagen del producto o servicio."
+                                  disabled={isSubmitting}
+                                  maxLength={2000}
+                                  example="https://ejemplo.com/imagen.jpg"
+                                />
 
-                          <TextField
-                            label="Moneda"
-                            name={`items.${index}.currency`}
-                            autoCapitalize="characters"
-                            enterKeyHint="next"
-                            value={entry.currency}
-                            onChange={handleChange}
-                            onBlur={handleBlur}
-                            hint="Código ISO, por ejemplo USD."
-                            error={showError(
-                              submitCount,
-                              entryTouched?.currency,
-                              entryErrors?.currency,
-                            )}
-                            disabled={isSubmitting}
-                            maxLength={3}
-                            className="sm:max-w-40"
-                          />
+                                <CurrencySelect
+                                  label="Moneda"
+                                  name={`items.${index}.currency`}
+                                  value={entry.currency}
+                                  onChange={handleChange}
+                                  onBlur={handleBlur}
+                                  error={showError(
+                                    submitCount,
+                                    entryTouched?.currency,
+                                    entryErrors?.currency,
+                                  )}
+                                  disabled={isSubmitting}
+                                  className="sm:max-w-64"
+                                  required
+                                />
 
-                          {entry.kind === "product" ? (
-                            <div className="flex flex-col gap-4">
-                              <TextField
-                                label="Precio unitario"
-                                name={`items.${index}.price`}
-                                inputMode="decimal"
-                                enterKeyHint="next"
-                                placeholder="15.00"
-                                value={entry.price}
-                                onChange={handleChange}
-                                onBlur={handleBlur}
-                                hint="Usa punto o coma para decimales."
-                                error={showError(
-                                  submitCount,
-                                  entryTouched?.price,
-                                  entryErrors?.price,
+                                {entry.kind === "product" ? (
+                                  <>
+                                    <TextField
+                                      label="Precio unitario"
+                                      name={`items.${index}.price`}
+                                      inputMode="decimal"
+                                      enterKeyHint="next"
+                                      placeholder="15.00"
+                                      value={entry.price}
+                                      onChange={handleChange}
+                                      onBlur={handleBlur}
+                                      hint="Usa punto o coma para decimales."
+                                      error={showError(
+                                        submitCount,
+                                        entryTouched?.price,
+                                        entryErrors?.price,
+                                      )}
+                                      disabled={isSubmitting}
+                                      required
+                                      example="12.50"
+                                    />
+                                    <TextArea
+                                      label="Reglas del precio"
+                                      name={`items.${index}.priceRules`}
+                                      autoCapitalize="sentences"
+                                      value={entry.priceRules}
+                                      onChange={handleChange}
+                                      onBlur={handleBlur}
+                                      hint={`Indicaciones para el agente de IA, por ejemplo descuentos. Hasta ${RULES_MAX} caracteres.`}
+                                      error={showError(
+                                        submitCount,
+                                        entryTouched?.priceRules,
+                                        entryErrors?.priceRules,
+                                      )}
+                                      disabled={isSubmitting}
+                                      maxLength={RULES_MAX}
+                                      example="2×1 los martes, 10% desc. en pedidos mayores a $30"
+                                    />
+                                  </>
+                                ) : (
+                                  <TextArea
+                                    label="Reglas generales de precios"
+                                    name={`items.${index}.pricingRules`}
+                                    autoCapitalize="sentences"
+                                    value={entry.pricingRules}
+                                    onChange={handleChange}
+                                    onBlur={handleBlur}
+                                    hint={`Aplica a todo el servicio, por ejemplo inscripción anual. Hasta ${RULES_MAX} caracteres.`}
+                                    error={showError(
+                                      submitCount,
+                                      entryTouched?.pricingRules,
+                                      entryErrors?.pricingRules,
+                                    )}
+                                    disabled={isSubmitting}
+                                    maxLength={RULES_MAX}
+                                    example="Inscripción anual $50, descuento familiar 15%"
+                                  />
                                 )}
-                                disabled={isSubmitting}
-                              />
-                              <TextArea
-                                label="Reglas del precio"
-                                name={`items.${index}.priceRules`}
-                                autoCapitalize="sentences"
-                                value={entry.priceRules}
-                                onChange={handleChange}
-                                onBlur={handleBlur}
-                                hint={`Opcional. Indicaciones para el agente de IA, por ejemplo descuentos. Hasta ${RULES_MAX} caracteres.`}
-                                error={showError(
-                                  submitCount,
-                                  entryTouched?.priceRules,
-                                  entryErrors?.priceRules,
-                                )}
-                                disabled={isSubmitting}
-                                maxLength={RULES_MAX}
-                              />
-                            </div>
-                          ) : (
-                            <div className="flex flex-col gap-5">
-                              <TextArea
-                                label="Reglas generales de precios"
-                                name={`items.${index}.pricingRules`}
-                                autoCapitalize="sentences"
-                                value={entry.pricingRules}
-                                onChange={handleChange}
-                                onBlur={handleBlur}
-                                hint={`Opcional. Aplica a todo el servicio, por ejemplo inscripción anual. Hasta ${RULES_MAX} caracteres.`}
-                                error={showError(
-                                  submitCount,
-                                  entryTouched?.pricingRules,
-                                  entryErrors?.pricingRules,
-                                )}
-                                disabled={isSubmitting}
-                                maxLength={RULES_MAX}
-                              />
-                              <fieldset className="flex flex-col gap-3">
-                                <legend className="text-label text-ink">
-                                  Planes y precios
-                                </legend>
-                                <p className="text-meta text-muted">
-                                  Un servicio puede tener varios planes, por
-                                  ejemplo Mensual o 8 clases. Hasta {PLANS_MAX}.
-                                </p>
+                              </div>
+                            </details>
+
+                            {/* ── Plans section (services only) ── */}
+                            {entry.kind === "service" ? (
+                              <div className="flex flex-col gap-3">
+                                <div>
+                                  <h2 className="text-section font-semibold text-ink">
+                                    Planes y precios
+                                  </h2>
+                                  <p className="text-meta text-muted">
+                                    Un servicio puede tener varios planes, por
+                                    ejemplo Mensual o 8 clases. Hasta{" "}
+                                    {PLANS_MAX}.
+                                  </p>
+                                </div>
                                 {entry.plans.map((plan, planIndex) => {
                                   const planErrors = Array.isArray(
                                     entryErrors?.plans,
                                   )
                                     ? (entryErrors.plans[
                                         planIndex
-                                      ] as FormikErrors<PlanEntry> | undefined)
+                                      ] as
+                                        | FormikErrors<PlanEntry>
+                                        | undefined)
                                     : undefined;
                                   const planTouched = Array.isArray(
                                     entryTouched?.plans,
@@ -769,45 +1101,36 @@ export function ProductsPage() {
                                     ? entryTouched.plans[planIndex]
                                     : undefined;
 
+                                  const planTitle =
+                                    plan.name.trim() ||
+                                    `Plan ${planIndex + 1}`;
+                                  const planPriceSummary =
+                                    plan.price.trim()
+                                      ? `${entry.currency} ${plan.price.trim()}`
+                                      : null;
+
                                   return (
-                                    <div
+                                    <details
                                       key={`${entry.clientId}-plan-${planIndex}`}
-                                      className="flex flex-col gap-3 rounded-control border border-border px-3 py-3"
+                                      className="group/plan rounded-control border border-border bg-surface"
                                     >
-                                      <div className="grid gap-3 sm:grid-cols-[1fr_8rem_auto] sm:items-end">
-                                        <TextField
-                                          label="Nombre del plan"
-                                          name={`items.${index}.plans.${planIndex}.name`}
-                                          autoCapitalize="sentences"
-                                          enterKeyHint="next"
-                                          placeholder="Mensual"
-                                          value={plan.name}
-                                          onChange={handleChange}
-                                          onBlur={handleBlur}
-                                          error={showError(
-                                            submitCount,
-                                            Boolean(planTouched?.name),
-                                            planErrors?.name,
-                                          )}
-                                          disabled={isSubmitting}
-                                          maxLength={PLAN_NAME_MAX}
-                                        />
-                                        <TextField
-                                          label="Precio"
-                                          name={`items.${index}.plans.${planIndex}.price`}
-                                          inputMode="decimal"
-                                          enterKeyHint="next"
-                                          placeholder="15.00"
-                                          value={plan.price}
-                                          onChange={handleChange}
-                                          onBlur={handleBlur}
-                                          error={showError(
-                                            submitCount,
-                                            Boolean(planTouched?.price),
-                                            planErrors?.price,
-                                          )}
-                                          disabled={isSubmitting}
-                                        />
+                                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 select-none [&::-webkit-details-marker]:hidden">
+                                        <span className="flex min-w-0 items-center gap-2">
+                                          <span
+                                            className="text-meta text-muted transition-transform group-open/plan:rotate-90"
+                                            aria-hidden
+                                          >
+                                            ▸
+                                          </span>
+                                          <span className="truncate text-label font-semibold text-ink">
+                                            {planTitle}
+                                          </span>
+                                          {planPriceSummary ? (
+                                            <span className="whitespace-nowrap text-meta text-muted">
+                                              — {planPriceSummary}
+                                            </span>
+                                          ) : null}
+                                        </span>
                                         <Button
                                           type="button"
                                           variant="secondary"
@@ -815,10 +1138,13 @@ export function ProductsPage() {
                                             isSubmitting ||
                                             entry.plans.length <= 1
                                           }
-                                          onClick={() => {
-                                            const next = entry.plans.filter(
-                                              (_item, i) => i !== planIndex,
-                                            );
+                                          onClick={(event) => {
+                                            event.preventDefault();
+                                            const next =
+                                              entry.plans.filter(
+                                                (_item, i) =>
+                                                  i !== planIndex,
+                                              );
                                             void setFieldValue(
                                               `items.${index}.plans`,
                                               next.length > 0
@@ -829,24 +1155,66 @@ export function ProductsPage() {
                                         >
                                           Quitar
                                         </Button>
+                                      </summary>
+                                      <div className="flex flex-col gap-3 border-t border-border px-4 py-4">
+                                        <div className="grid gap-3 sm:grid-cols-[1fr_8rem] sm:items-end">
+                                          <TextField
+                                            label="Nombre del plan"
+                                            name={`items.${index}.plans.${planIndex}.name`}
+                                            autoCapitalize="sentences"
+                                            enterKeyHint="next"
+                                            placeholder="Mensual"
+                                            value={plan.name}
+                                            onChange={handleChange}
+                                            onBlur={handleBlur}
+                                            error={showError(
+                                              submitCount,
+                                              Boolean(planTouched?.name),
+                                              planErrors?.name,
+                                            )}
+                                            disabled={isSubmitting}
+                                            maxLength={PLAN_NAME_MAX}
+                                            required
+                                            example="Mensual"
+                                          />
+                                          <TextField
+                                            label="Precio"
+                                            name={`items.${index}.plans.${planIndex}.price`}
+                                            inputMode="decimal"
+                                            enterKeyHint="next"
+                                            placeholder="15.00"
+                                            value={plan.price}
+                                            onChange={handleChange}
+                                            onBlur={handleBlur}
+                                            error={showError(
+                                              submitCount,
+                                              Boolean(planTouched?.price),
+                                              planErrors?.price,
+                                            )}
+                                            disabled={isSubmitting}
+                                            required
+                                            example="29.99"
+                                          />
+                                        </div>
+                                        <TextArea
+                                          label="Reglas del plan"
+                                          name={`items.${index}.plans.${planIndex}.rules`}
+                                          autoCapitalize="sentences"
+                                          value={plan.rules}
+                                          onChange={handleChange}
+                                          onBlur={handleBlur}
+                                          hint={`Condiciones de este plan para el agente de IA. Hasta ${RULES_MAX} caracteres.`}
+                                          error={showError(
+                                            submitCount,
+                                            Boolean(planTouched?.rules),
+                                            planErrors?.rules,
+                                          )}
+                                          disabled={isSubmitting}
+                                          maxLength={RULES_MAX}
+                                          example="Incluye 8 clases al mes, no acumulables"
+                                        />
                                       </div>
-                                      <TextArea
-                                        label="Reglas del plan"
-                                        name={`items.${index}.plans.${planIndex}.rules`}
-                                        autoCapitalize="sentences"
-                                        value={plan.rules}
-                                        onChange={handleChange}
-                                        onBlur={handleBlur}
-                                        hint={`Opcional. Condiciones de este plan para el agente de IA. Hasta ${RULES_MAX} caracteres.`}
-                                        error={showError(
-                                          submitCount,
-                                          Boolean(planTouched?.rules),
-                                          planErrors?.rules,
-                                        )}
-                                        disabled={isSubmitting}
-                                        maxLength={RULES_MAX}
-                                      />
-                                    </div>
+                                    </details>
                                   );
                                 })}
                                 {typeof entryErrors?.plans === "string" &&
@@ -875,73 +1243,74 @@ export function ProductsPage() {
                                 >
                                   + Agregar plan
                                 </Button>
-                              </fieldset>
+                              </div>
+                            ) : null}
+
+                            <div>
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                disabled={isSubmitting}
+                                onClick={() => removeItem(entry.clientId)}
+                              >
+                                Eliminar ítem
+                              </Button>
                             </div>
-                          )}
-
-                          <div>
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              disabled={isSubmitting}
-                              onClick={() => removeItem(entry.clientId)}
-                            >
-                              Eliminar ítem
-                            </Button>
                           </div>
-                        </div>
-                      ) : null}
-                    </div>
-                  );
-                })}
+                        ) : null}
+                      </div>
+                        )}
+                      </SortableItem>
+                    );
+                  })}
+                  </SortableList>
+                )}
               </div>
 
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={isSubmitting}
-                  onClick={() => addItem("service")}
-                >
-                  + Agregar servicio
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={isSubmitting}
-                  onClick={() => addItem("product")}
-                >
-                  + Agregar producto
-                </Button>
-              </div>
+              {atCap ? (
+                <UpgradePlanCallout
+                  isTopPlan={isTopPlan}
+                  isSubmitting={isSubmitting}
+                  description={
+                    activeTab === "service"
+                      ? `Has alcanzado el límite de ${activeLimit === Infinity ? "" : activeLimit + " "}servicios de tu plan. Mejora tu plan para agregar más servicios.`
+                      : `Has alcanzado el límite de ${activeLimit === Infinity ? "" : activeLimit + " "}productos de tu plan. Mejora tu plan para agregar más productos.`
+                  }
+                  onUpgradeClick={() => {
+                    postSaveActionRef.current = isTopPlan
+                      ? "sales"
+                      : "plans";
+                    void submitForm();
+                  }}
+                />
+              ) : (
+                <div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={isSubmitting}
+                    onClick={addItem}
+                  >
+                    {addLabel}
+                  </Button>
+                </div>
+              )}
 
-              {submitCount > 0 && errors.items && !formError ? (
-                <p role="alert" className="form-error text-label font-semibold">
-                  {typeof errors.items === "string"
-                    ? errors.items
-                    : "Revisa los campos marcados en rojo."}
-                </p>
-              ) : null}
-
-              {formError ? (
-                <p role="alert" className="form-error text-label font-semibold">
-                  {formError}
-                </p>
-              ) : null}
-
-              {savedMessage ? (
-                <p role="status" className="text-label text-ink">
-                  {savedMessage}
-                </p>
-              ) : null}
-
-              <div>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting
-                    ? "Guardando…"
-                    : "Guardar productos y servicios"}
-                </Button>
-              </div>
+              <FormFooter
+                sectionId="productos"
+                isCreating={isCreating}
+                isSubmitting={isSubmitting}
+                formError={formError}
+                validationError={
+                  submitCount > 0 && errors.items && !formError
+                    ? typeof errors.items === "string"
+                      ? errors.items
+                      : "Revisa los campos marcados en rojo."
+                    : null
+                }
+                savedMessage={savedMessage}
+                showSaved={saveCount > 0}
+              />
             </form>
           );
         }}

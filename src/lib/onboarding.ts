@@ -24,10 +24,16 @@ export const ONBOARDING_SECTIONS = [
     description: "Respuestas a las consultas más comunes.",
   },
   {
-    id: "whatsapp",
-    href: "/cuenta/whatsapp",
-    label: "Conectar WhatsApp",
-    description: "Autoriza Respondi para atender mensajes de tu negocio.",
+    id: "suscripcion",
+    href: "/cuenta/suscripcion",
+    label: "Suscripción",
+    description: "Elige el plan que mejor se adapte a tu negocio.",
+  },
+  {
+    id: "conexiones",
+    href: "/cuenta/conexiones",
+    label: "Conexiones",
+    description: "Conecta los canales de mensajería de tu negocio.",
   },
 ] as const;
 
@@ -37,7 +43,7 @@ export type OnboardingSectionStatus = "pending" | "done" | "skipped";
 
 export type OnboardingPresence = Record<OnboardingSectionId, boolean>;
 
-/** Data setup steps before WhatsApp (and before payment later). */
+/** Data setup steps before connections (and before payment later). */
 export const ONBOARDING_DATA_SECTION_IDS = [
   "negocio",
   "productos",
@@ -173,6 +179,17 @@ export function isOnboardingComplete(
   return ONBOARDING_SECTIONS.every(
     (section) => sectionStatus(section.id, presence, skipped) !== "pending",
   );
+}
+
+/**
+ * Return the next section in the onboarding sequence after `currentId`,
+ * or `null` if `currentId` is the last section.
+ */
+export function nextOnboardingSection(currentId: OnboardingSectionId) {
+  const index = ONBOARDING_SECTIONS.findIndex((s) => s.id === currentId);
+  return index >= 0 && index < ONBOARDING_SECTIONS.length - 1
+    ? ONBOARDING_SECTIONS[index + 1]!
+    : null;
 }
 
 /** True when negocio → preguntas are done or skipped (simulator preview unlock). */

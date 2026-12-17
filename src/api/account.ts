@@ -10,7 +10,20 @@ import type {
   FaqList,
   FaqPatch,
   FaqReplace,
+  InstagramConnectRequest,
+  InstagramConnection,
+  InstagramConnectionStatus,
+  InstagramDisconnectedResponse,
   ListProductsParams,
+  MessengerConnectRequest,
+  MessengerConnection,
+  MessengerConnectionStatus,
+  MessengerDisconnected,
+  PaymentCancelResponse,
+  PaymentConfirmRequest,
+  PaymentConfirmResponse,
+  PaymentPrepareRequest,
+  PaymentPrepareResponse,
   Product,
   ProductPage,
   ProductPatch,
@@ -184,6 +197,86 @@ export function connectWhatsApp(body: WhatsAppConnectRequest) {
 export function disconnectWhatsApp() {
   return apiData<WhatsAppDisconnected>("/account/whatsapp", {
     method: "DELETE",
+    auth: true,
+  });
+}
+
+export function getMessengerConnection() {
+  return apiData<MessengerConnectionStatus>("/account/messenger", {
+    auth: true,
+  });
+}
+
+export function connectMessenger(body: MessengerConnectRequest) {
+  return apiData<MessengerConnection>("/account/messenger/connect", {
+    method: "POST",
+    body,
+    auth: true,
+  });
+}
+
+export function disconnectMessenger() {
+  return apiData<MessengerDisconnected>("/account/messenger", {
+    method: "DELETE",
+    auth: true,
+  });
+}
+
+export function getInstagramConnection() {
+  return apiData<InstagramConnectionStatus>("/account/instagram", {
+    auth: true,
+  });
+}
+
+export function connectInstagram(body: InstagramConnectRequest) {
+  return apiData<InstagramConnection>("/account/instagram/connect", {
+    method: "POST",
+    body,
+    auth: true,
+  });
+}
+
+export function disconnectInstagram() {
+  return apiData<InstagramDisconnectedResponse>("/account/instagram", {
+    method: "DELETE",
+    auth: true,
+  });
+}
+
+export type FacebookPageEntry = {
+  id: string;
+  name: string;
+};
+
+export function listFacebookPages(body: { userAccessToken: string }) {
+  return apiData<FacebookPageEntry[]>("/account/pages", {
+    method: "POST",
+    body,
+    auth: true,
+  });
+}
+
+/* ─── Payphone subscription payments ─── */
+
+export function preparePayment(body: PaymentPrepareRequest) {
+  return apiData<PaymentPrepareResponse>("/account/payments/prepare", {
+    method: "POST",
+    body,
+    auth: true,
+  });
+}
+
+export function confirmPayment(body: PaymentConfirmRequest) {
+  return apiData<PaymentConfirmResponse>("/account/payments/confirm", {
+    method: "POST",
+    body,
+    auth: true,
+  });
+}
+
+export function cancelSubscription() {
+  return apiData<PaymentCancelResponse>("/account/payments/cancel", {
+    method: "POST",
     auth: true,
   });
 }

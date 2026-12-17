@@ -26,9 +26,14 @@ export const accountNav = [
     description: "Respuestas automáticas a consultas repetidas.",
   },
   {
-    href: "/cuenta/whatsapp",
-    label: "WhatsApp",
-    description: "Conecta el WhatsApp Business de tu negocio con Meta.",
+    href: "/cuenta/suscripcion",
+    label: "Suscripción",
+    description: "Tu plan de suscripción a Respondi.",
+  },
+  {
+    href: "/cuenta/conexiones",
+    label: "Conexiones",
+    description: "Conecta los canales de mensajería de tu negocio.",
   },
 ] as const;
 

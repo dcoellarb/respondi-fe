@@ -28,6 +28,8 @@ type ScheduleFieldsProps = {
   onChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onBlur: (event: FocusEvent<HTMLInputElement>) => void;
   setFieldValue: (field: string, value: unknown) => void;
+  /** Hide the legend and description; use when wrapped in an external collapsible header. */
+  hideHeader?: boolean;
 };
 
 function showError(
@@ -49,21 +51,28 @@ export function ScheduleFields({
   onChange,
   onBlur,
   setFieldValue,
+  hideHeader,
 }: ScheduleFieldsProps) {
   const arrayError = typeof errors === "string" ? errors : undefined;
   const totalWindows = countScheduleWindows(days);
   const canAddWindow = totalWindows < MAX_SCHEDULE_WINDOWS;
   const showServiceSelect = services.length > 0;
+  const Wrapper = hideHeader ? "div" : "fieldset";
 
   return (
-    <fieldset className="flex flex-col gap-3">
-      <legend className="text-label text-ink">Horario de atención</legend>
-      <p className="text-meta text-muted">
-        Puedes agregar varias franjas el mismo día, por ejemplo mañana y tarde.
-        {showServiceSelect
-          ? " Si quieres, asigna cada franja a un servicio."
-          : null}
-      </p>
+    <Wrapper className="flex flex-col gap-3">
+      {!hideHeader ? (
+        <>
+          <legend className="text-label text-ink">Horario de atención</legend>
+          <p className="text-meta text-muted">
+            Puedes agregar varias franjas el mismo día, por ejemplo mañana y
+            tarde.
+            {showServiceSelect
+              ? " Si quieres, asigna cada franja a un servicio."
+              : null}
+          </p>
+        </>
+      ) : null}
       <div className="flex flex-col gap-3">
         {days.map((day, dayIndex) => {
           const dayLabel =
@@ -80,18 +89,26 @@ export function ScheduleFields({
           const windowsMessage =
             typeof dayErrors?.windows === "string" ? dayErrors.windows : undefined;
 
+          const windowSummary = day.enabled
+            ? day.windows
+                .map((w) => `${w.start}–${w.end}`)
+                .join(", ")
+            : null;
+
           return (
-            <div
+            <details
               key={day.dayOfWeek}
               className={cn(
-                "flex flex-col gap-3 rounded-control border border-border bg-surface px-3 py-3",
+                "overflow-hidden rounded-control border border-border bg-surface",
                 !day.enabled && "opacity-70",
               )}
             >
-              <label className="flex min-h-11 items-center gap-3">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-3 py-3 [&::-webkit-details-marker]:hidden">
+                {/* biome-ignore lint: stopPropagation prevents details toggle on checkbox click */}
                 <input
                   type="checkbox"
                   checked={day.enabled}
+                  onClick={(event) => event.stopPropagation()}
                   onChange={(event) => {
                     const enabled = event.target.checked;
                     void setFieldValue(`${namePrefix}.${dayIndex}.enabled`, enabled);
@@ -107,11 +124,18 @@ export function ScheduleFields({
                   className="size-5 shrink-0 accent-brand"
                   disabled={disabled}
                 />
-                <span className="text-label text-ink">{dayLabel}</span>
-              </label>
+                <span className="text-label font-semibold text-ink">
+                  {dayLabel}
+                </span>
+                {windowSummary ? (
+                  <span className="ml-auto truncate text-meta text-muted">
+                    {windowSummary}
+                  </span>
+                ) : null}
+              </summary>
 
               {day.enabled ? (
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-3 border-t border-border px-3 py-3">
                   {day.windows.map((window, windowIndex) => {
                     const windowError = windowErrors?.[windowIndex];
                     const windowTouched = Array.isArray(dayTouched?.windows)
@@ -264,7 +288,7 @@ export function ScheduleFields({
                   ) : null}
                 </div>
               ) : null}
-            </div>
+            </details>
           );
         })}
       </div>
@@ -273,7 +297,7 @@ export function ScheduleFields({
           {arrayError}
         </p>
       ) : null}
-    </fieldset>
+    </Wrapper>
   );
 }
 

@@ -14,7 +14,15 @@ export class ApiError extends Error {
     this.status = status;
     this.error = body?.error || fallbackMessage;
     this.code = body?.code;
-    this.missingFields = body?.missingFields;
+    // The backend spreads validation details into the body; accept a nested
+    // `details` object too in case that changes.
+    const details = (body as { details?: { missingFields?: unknown } } | null)
+      ?.details;
+    this.missingFields =
+      body?.missingFields ??
+      (Array.isArray(details?.missingFields)
+        ? (details.missingFields as string[])
+        : undefined);
     this.fields = body?.fields;
   }
 }

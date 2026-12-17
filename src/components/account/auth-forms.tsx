@@ -1,12 +1,14 @@
 "use client";
 
 import { Formik, type FormikHelpers } from "formik";
-import { useState, type KeyboardEvent } from "react";
+import { ScrollToError } from "@/hooks/use-scroll-to-error";
+import { useState } from "react";
 import * as Yup from "yup";
 import { signin, signup } from "@/api/auth";
 import { isApiError } from "@/api/errors";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
+import { TextLink } from "@/components/marketing/text-link";
 import { captureAnalyticsEvent } from "@/lib/analytics";
 import {
   ANALYTICS_EVENTS,
@@ -62,11 +64,6 @@ function fieldError(
   error: string | undefined,
 ) {
   return touched && error ? error : undefined;
-}
-
-function preventNativeSubmit(event: { preventDefault(): void; stopPropagation(): void }) {
-  event.preventDefault();
-  event.stopPropagation();
 }
 
 export function RegisterForm() {
@@ -125,19 +122,13 @@ export function RegisterForm() {
         touched,
         handleChange,
         handleBlur,
+        handleSubmit,
         isSubmitting,
         setFieldValue,
-        submitForm,
-      }) => {
-        function onEnterSubmit(event: KeyboardEvent<HTMLInputElement>) {
-          if (event.key !== "Enter") return;
-          event.preventDefault();
-          event.stopPropagation();
-          if (!isSubmitting) void submitForm();
-        }
-
-        return (
-          <div className="flex flex-col gap-4">
+        submitCount,
+      }) => (
+          <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+            <ScrollToError submitCount={submitCount} errors={errors} />
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
                 label="Nombre"
@@ -148,9 +139,10 @@ export function RegisterForm() {
                 value={values.firstName}
                 onChange={handleChange}
                 onBlur={handleBlur}
-                onKeyDown={onEnterSubmit}
                 error={fieldError(touched.firstName, errors.firstName)}
                 disabled={isSubmitting}
+                required
+                example="María"
               />
               <TextField
                 label="Apellido"
@@ -161,9 +153,10 @@ export function RegisterForm() {
                 value={values.lastName}
                 onChange={handleChange}
                 onBlur={handleBlur}
-                onKeyDown={onEnterSubmit}
                 error={fieldError(touched.lastName, errors.lastName)}
                 disabled={isSubmitting}
+                required
+                example="López"
               />
             </div>
             <TextField
@@ -175,9 +168,10 @@ export function RegisterForm() {
               value={values.email}
               onChange={handleChange}
               onBlur={handleBlur}
-              onKeyDown={onEnterSubmit}
               error={fieldError(touched.email, errors.email)}
               disabled={isSubmitting}
+              required
+              example="maria@micorreo.com"
             />
             <TextField
               label="Contraseña"
@@ -188,10 +182,11 @@ export function RegisterForm() {
               value={values.password}
               onChange={handleChange}
               onBlur={handleBlur}
-              onKeyDown={onEnterSubmit}
               hint="Mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo."
               error={fieldError(touched.password, errors.password)}
               disabled={isSubmitting}
+              required
+              example="MiClave#2024"
             />
 
             <div className="flex flex-col gap-2">
@@ -256,18 +251,14 @@ export function RegisterForm() {
             ) : null}
 
             <Button
-              type="button"
+              type="submit"
               className="w-full sm:w-auto"
               disabled={isSubmitting}
-              onClick={() => {
-                void submitForm();
-              }}
             >
               {isSubmitting ? "Creando cuenta…" : "Crear mi cuenta"}
             </Button>
-          </div>
-        );
-      }}
+          </form>
+        )}
     </Formik>
   );
 }
@@ -316,17 +307,12 @@ export function LoginForm() {
         touched,
         handleChange,
         handleBlur,
+        handleSubmit,
         isSubmitting,
-        submitForm,
-      }) => {
-        function onEnterSubmit(event: KeyboardEvent<HTMLInputElement>) {
-          if (event.key !== "Enter") return;
-          preventNativeSubmit(event);
-          if (!isSubmitting) void submitForm();
-        }
-
-        return (
-          <div className="flex flex-col gap-4">
+        submitCount,
+      }) => (
+          <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+            <ScrollToError submitCount={submitCount} errors={errors} />
             <TextField
               label="Correo electrónico"
               name="email"
@@ -336,9 +322,10 @@ export function LoginForm() {
               value={values.email}
               onChange={handleChange}
               onBlur={handleBlur}
-              onKeyDown={onEnterSubmit}
               error={fieldError(touched.email, errors.email)}
               disabled={isSubmitting}
+              required
+              example="maria@micorreo.com"
             />
             <TextField
               label="Contraseña"
@@ -349,10 +336,16 @@ export function LoginForm() {
               value={values.password}
               onChange={handleChange}
               onBlur={handleBlur}
-              onKeyDown={onEnterSubmit}
               error={fieldError(touched.password, errors.password)}
               disabled={isSubmitting}
+              required
             />
+
+            <p className="text-label">
+              <TextLink href="/recuperar-contrasena">
+                ¿Olvidaste tu contraseña?
+              </TextLink>
+            </p>
 
             {formError ? (
               <p role="alert" className="form-error text-label font-semibold">
@@ -361,18 +354,14 @@ export function LoginForm() {
             ) : null}
 
             <Button
-              type="button"
+              type="submit"
               className="w-full sm:w-auto"
               disabled={isSubmitting}
-              onClick={() => {
-                void submitForm();
-              }}
             >
               {isSubmitting ? "Entrando…" : "Iniciar sesión"}
             </Button>
-          </div>
-        );
-      }}
+          </form>
+        )}
     </Formik>
   );
 }

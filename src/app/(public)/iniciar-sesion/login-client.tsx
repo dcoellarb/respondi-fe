@@ -25,8 +25,8 @@ export function LoginClient() {
       <Breadcrumbs items={[{ name: "Iniciar sesión", path: "/iniciar-sesion" }]} />
       <h1 className="text-page-title">Iniciar sesión</h1>
       <p className="text-body text-ink">
-        Entra con la cuenta que ya creaste. La configuración del negocio y la
-        conexión de WhatsApp están en el área privada.
+        Entra con la cuenta que ya creaste. La configuración del negocio y tus
+        conexiones de mensajería están en el área privada.
       </p>
       <LoginForm />
       <p className="text-body text-muted">

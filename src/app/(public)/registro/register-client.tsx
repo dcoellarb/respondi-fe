@@ -26,7 +26,7 @@ export function RegisterClient() {
       <p className="text-body text-ink">
         Aviso de privacidad. Respondi usa tu nombre, apellido y correo para
         crear y administrar la cuenta. En este paso no pedimos la configuración
-        del negocio ni mensajes de WhatsApp. El detalle está en la{" "}
+        del negocio ni mensajes de tus canales. El detalle está en la{" "}
         <TextLink href="/privacidad">Política de privacidad</TextLink>. Crear
         la cuenta no contrata el plan ni genera un cobro.
       </p>

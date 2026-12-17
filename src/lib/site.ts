@@ -7,18 +7,18 @@ export const siteUrl = configuredUrl.endsWith("/")
 
 export const site = {
   name: "Respondi",
-  title: "Respondi | Respuestas automáticas por WhatsApp para tu negocio",
+  title: "Respondi | Respuestas automáticas por WhatsApp, Messenger e Instagram para tu negocio",
   description:
-    "Automatiza las preguntas frecuentes de tus clientes por WhatsApp y recupera tiempo para tu negocio con Respondi",
+    "Automatiza las preguntas frecuentes de tus clientes por WhatsApp, Messenger e Instagram y recupera tiempo para tu negocio con Respondi",
   locale: "es-EC",
   url: siteUrl,
   priceLabel: "Desde USD 9.99 al mes",
   priceAmount: "9.99",
   priceCurrency: "USD",
   contactEmail:
-    process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "dcoellar@gmail.com",
+    process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "info@respondi.live",
   privacyEmail:
-    process.env.NEXT_PUBLIC_PRIVACY_EMAIL?.trim() || "dcoellar@gmail.com",
+    process.env.NEXT_PUBLIC_PRIVACY_EMAIL?.trim() || "info@respondi.live",
   legalName: "Daniel Coellar",
   legalIdLabel: "cédula de identidad",
   legalId: "0102981603",

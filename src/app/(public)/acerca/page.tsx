@@ -11,7 +11,7 @@ import { site } from "@/lib/site";
 export const metadata = publicMetadata({
   title: "Acerca de Respondi",
   description:
-    "Respondi nació para que los pequeños negocios de Ecuador automaticen las preguntas repetidas de WhatsApp y recuperen tiempo. El servicio está en español.",
+    "Respondi nació para que los pequeños negocios de Ecuador automaticen las preguntas repetidas de WhatsApp, Messenger e Instagram y recuperen tiempo. El servicio está en español.",
   path: "/acerca",
 });
 
@@ -26,8 +26,8 @@ export default function AboutPage() {
       <h1 className="text-page-title">Acerca de Respondi</h1>
       <p className="text-body text-ink">
         Respondi nació para resolver algo cotidiano en los pequeños negocios:
-        contestar las mismas preguntas de WhatsApp mientras atiendes clientes,
-        das una clase o estás haciendo una entrega.
+        contestar las mismas preguntas de WhatsApp, Messenger e Instagram
+        mientras atiendes clientes, das una clase o estás haciendo una entrega.
       </p>
       <p className="text-body text-ink">
         Creamos Respondi para que puedas automatizar esas respuestas con la

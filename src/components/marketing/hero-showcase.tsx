@@ -4,7 +4,7 @@ import Image from "next/image";
 import { ChatSimulator } from "@/components/account/chat-simulator";
 import { ANALYTICS_SURFACES } from "@/lib/analytics-events";
 
-/** Demo gym account wired to the public WhatsApp simulation webhook. */
+/** Demo gym account wired to the public chat simulation webhook. */
 const DEMO_BUSINESS_NAME = "CircuitFit";
 const DEMO_BUSINESS_PHONE = "+593980000000";
 

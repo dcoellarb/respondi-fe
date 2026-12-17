@@ -20,6 +20,7 @@ export {
   useSignup,
   useSocialSignIn,
 } from "@/api/hooks/use-auth";
+export { usePlans } from "@/api/hooks/use-plans";
 export {
   useCreateFaq,
   useDeleteFaq,
@@ -36,6 +37,21 @@ export {
   useProducts,
   usePutProduct,
 } from "@/api/hooks/use-products";
+export {
+  useConnectInstagram,
+  useDisconnectInstagram,
+  useInstagramConnection,
+} from "@/api/hooks/use-instagram";
+export {
+  useCancelSubscription,
+  useConfirmPayment,
+  usePreparePayment,
+} from "@/api/hooks/use-payments";
+export {
+  useConnectMessenger,
+  useDisconnectMessenger,
+  useMessengerConnection,
+} from "@/api/hooks/use-messenger";
 export {
   useConnectWhatsApp,
   useDisconnectWhatsApp,

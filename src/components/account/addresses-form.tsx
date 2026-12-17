@@ -6,7 +6,8 @@ import {
   type FormikHelpers,
   type FormikTouched,
 } from "formik";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as Yup from "yup";
 import { putAddress } from "@/api/account";
 import {
@@ -15,6 +16,7 @@ import {
   useCreateAddress,
   useDeleteAddress,
   usePatchAccount,
+  usePlans,
   useProducts,
 } from "@/api/hooks";
 import { queryKeys } from "@/api/query-keys";
@@ -26,10 +28,21 @@ import {
 } from "@/components/account/address-fields";
 import { AccountSectionAnalytics } from "@/components/account/account-section-analytics";
 import { accountNav } from "@/components/account/account-nav";
+import { FormFooter } from "@/components/account/form-footer";
+import { SectionHeader } from "@/components/account/section-header";
+import { OnboardingProgress } from "@/components/account/onboarding-progress";
 import { ScheduleFields } from "@/components/account/schedule-fields";
+import {
+  UpgradePlanCallout,
+  buildSalesMailto,
+} from "@/components/account/upgrade-plan-callout";
 import { useAccordionOpenIds } from "@/components/account/use-accordion-open-ids";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { SkeletonForm } from "@/components/ui/skeleton";
+import { SortableList, SortableItem, DragHandle } from "@/components/ui/sortable-list";
+import { TextArea } from "@/components/ui/text-area";
+import { UndoBanner } from "@/components/ui/undo-banner";
 import {
   trackAccountSectionSaveFailed,
   trackAccountSectionSaveSuccess,
@@ -37,6 +50,12 @@ import {
 import { ANALYTICS_SECTIONS } from "@/lib/analytics-events";
 import { accountErrorMessage } from "@/lib/account-messages";
 import { cn } from "@/lib/cn";
+import { useUndoDelete } from "@/hooks/use-undo-delete";
+import { useDraft, DraftSync } from "@/hooks/use-draft";
+import { ScrollToError } from "@/hooks/use-scroll-to-error";
+import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
+import { arrayMove } from "@dnd-kit/sortable";
+import { nextOnboardingSection } from "@/lib/onboarding";
 import {
   daysFromHours,
   daysScheduleSchema,
@@ -48,9 +67,47 @@ import {
 } from "@/lib/schedule";
 import { useQueryClient } from "@tanstack/react-query";
 
+function UnsavedGuard({ dirty, isSubmitting }: { dirty: boolean; isSubmitting: boolean }) {
+  useUnsavedChangesWarning(dirty && !isSubmitting);
+  return null;
+}
+
+function AutoExpandErrors({
+  submitCount,
+  errors,
+  items,
+  accordion,
+}: {
+  submitCount: number;
+  errors: FormikErrors<AddressesFormValues>;
+  items: { clientId: string }[];
+  accordion: { openOnly: (id: string) => void };
+}) {
+  const prevRef = useRef(0);
+  useEffect(() => {
+    if (submitCount <= prevRef.current) return;
+    prevRef.current = submitCount;
+    if (!Array.isArray(errors?.addresses)) return;
+    const idx = (errors.addresses as (FormikErrors<AddressEntry> | undefined)[]).findIndex(
+      (e) => e != null && Object.keys(e).length > 0,
+    );
+    if (idx >= 0 && items[idx]) {
+      accordion.openOnly(items[idx].clientId);
+      requestAnimationFrame(() => {
+        document
+          .getElementById(`item-${items[idx].clientId}`)
+          ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    }
+  }, [submitCount]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 const direccionesNav = accountNav.find(
   (item) => item.href === "/cuenta/direcciones",
 )!;
+
+const RULES_MAX = 2000;
 
 type AddressEntry = AddressFormValues & {
   clientId: string;
@@ -63,6 +120,8 @@ type AddressesFormValues = {
   uniqueSchedule: boolean;
   addresses: AddressEntry[];
   sharedDays: DayHoursValue[];
+  scheduleRules: string;
+  addressRules: string;
 };
 
 function newClientId() {
@@ -271,6 +330,13 @@ async function validateAddressesForm(
     }
   }
 
+  if (values.scheduleRules.length > RULES_MAX) {
+    errors.scheduleRules = `Máximo ${RULES_MAX} caracteres.`;
+  }
+  if (values.addressRules.length > RULES_MAX) {
+    errors.addressRules = `Máximo ${RULES_MAX} caracteres.`;
+  }
+
   return errors;
 }
 
@@ -278,6 +344,8 @@ function valuesFromData(
   addresses: Address[] | undefined,
   scheduleMode: "business" | "per_address" | undefined,
   profileHours: ScheduleWindow[] | undefined,
+  scheduleRules: string | null | undefined,
+  addressRules: string | null | undefined,
 ): AddressesFormValues {
   const items = addresses ?? [];
   const manyAddresses = items.length > 1;
@@ -290,6 +358,8 @@ function valuesFromData(
       uniqueSchedule: true,
       addresses: [emptyAddressEntry()],
       sharedDays: defaultBusinessDays(),
+      scheduleRules: scheduleRules ?? "",
+      addressRules: addressRules ?? "",
     };
   }
 
@@ -306,12 +376,40 @@ function valuesFromData(
     )
       ? sharedDays
       : defaultBusinessDays(),
+    scheduleRules: scheduleRules ?? "",
+    addressRules: addressRules ?? "",
   };
 }
 
+/** Returns true when a plan cap allows more than one item. */
+function capAllowsMany(cap: number | "unlimited" | undefined): boolean {
+  if (cap === "unlimited") return true;
+  if (typeof cap === "number") return cap > 1;
+  return false;
+}
+
+/** Returns the numeric limit from a plan cap, or Infinity for "unlimited". */
+function capLimit(cap: number | "unlimited" | undefined): number {
+  if (cap === "unlimited") return Infinity;
+  if (typeof cap === "number") return cap;
+  return Infinity;
+}
+
 export function AddressesPage() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const account = useAccount();
+  const plansQuery = usePlans();
+  const plan = account.data?.plan ?? null;
+  const allPlans = plansQuery.data ?? [];
+  const isTopPlan =
+    plan != null &&
+    allPlans.length > 0 &&
+    allPlans.every((p) => p.price <= plan.price);
+  /** Tracks whether a save should navigate after success. */
+  const postSaveActionRef = useRef<"plans" | "sales" | null>(null);
+  const allowMultipleAddresses = plan ? capAllowsMany(plan.addressesCap) : false;
+  const addressesLimit = plan ? capLimit(plan.addressesCap) : 1;
   const addressesQuery = useAddresses({ enabled: Boolean(account.data) });
   const productsQuery = useProducts(
     { limit: 50 },
@@ -322,28 +420,41 @@ export function AddressesPage() {
   const deleteAddress = useDeleteAddress();
   const [formError, setFormError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const saveCountRef = useRef(0);
+  const [saveCount, setSaveCount] = useState(0);
+  const undo = useUndoDelete<AddressEntry>();
 
   const services = useMemo(
     () => (productsQuery.data?.items ?? []).filter(isCatalogService),
     [productsQuery.data?.items],
   );
 
-  const initialValues = useMemo(
-    () =>
-      valuesFromData(
-        addressesQuery.data?.items,
-        account.data?.scheduleMode,
-        account.data?.hours,
-      ),
-    [
+  const draft = useDraft<AddressesFormValues>("direcciones");
+  const initialValues = useMemo(() => {
+    const base = valuesFromData(
       addressesQuery.data?.items,
       account.data?.scheduleMode,
       account.data?.hours,
-    ],
-  );
+      account.data?.scheduleRules,
+      account.data?.addressRules,
+    );
+    const saved = draft.loadDraft();
+    return saved ?? base;
+  }, [ // eslint-disable-line react-hooks/exhaustive-deps
+    addressesQuery.data?.items,
+    account.data?.scheduleMode,
+    account.data?.hours,
+    account.data?.scheduleRules,
+    account.data?.addressRules,
+  ]);
 
-  const initialOpenId = initialValues.addresses[0]?.clientId ?? null;
-  const accordion = useAccordionOpenIds(initialOpenId);
+  /** True when the user has no addresses or hours yet (first-time setup). */
+  const isCreating =
+    (addressesQuery.data?.items ?? []).length === 0 &&
+    !(account.data?.hours?.length);
+
+  // All address items start collapsed; newly added ones open via accordion.openOnly().
+  const accordion = useAccordionOpenIds(null);
 
   async function onSubmit(
     values: AddressesFormValues,
@@ -351,6 +462,7 @@ export function AddressesPage() {
   ) {
     setFormError(null);
     setSavedMessage(null);
+    undo.dismiss();
 
     if (!account.data) {
       setFormError("Primero guarda los datos del negocio.");
@@ -369,6 +481,8 @@ export function AddressesPage() {
       await patchAccount.mutateAsync({
         scheduleMode,
         hours: scheduleMode === "business" ? sharedHours : [],
+        scheduleRules: values.scheduleRules.trim() || null,
+        addressRules: values.addressRules.trim() || null,
       });
 
       const keptServerIds = new Set(
@@ -410,9 +524,29 @@ export function AddressesPage() {
         pagePath: "/cuenta/direcciones",
         itemCount: entries.length,
       });
-      setSavedMessage("Direcciones y horarios guardados.");
-      helpers.setSubmitting(false);
+      draft.clearDraft();
+
+      const action = postSaveActionRef.current;
+      postSaveActionRef.current = null;
+      if (action === "plans") {
+        router.push("/cuenta/suscripcion");
+        return;
+      }
+      if (action === "sales") {
+        window.location.href = buildSalesMailto();
+        return;
+      }
+
+      if (isCreating) {
+        const next = nextOnboardingSection("direcciones");
+        router.push(next?.href ?? "/cuenta");
+      } else {
+        saveCountRef.current += 1;
+        setSaveCount(saveCountRef.current);
+        helpers.setSubmitting(false);
+      }
     } catch (error) {
+      postSaveActionRef.current = null;
       trackAccountSectionSaveFailed(
         ANALYTICS_SECTIONS.DIRECCIONES,
         error,
@@ -424,12 +558,7 @@ export function AddressesPage() {
   }
 
   if (account.isLoading || (account.data && addressesQuery.isLoading)) {
-    return (
-      <div className="flex flex-col gap-4">
-        <h1 className="text-page-title">{direccionesNav.label}</h1>
-        <p className="text-body text-muted">Cargando direcciones…</p>
-      </div>
-    );
+    return <SkeletonForm fields={4} />;
   }
 
   if (account.isError) {
@@ -439,6 +568,9 @@ export function AddressesPage() {
         <p role="alert" className="form-error text-body font-semibold">
           {accountErrorMessage(account.error)}
         </p>
+        <Button type="button" onClick={() => void account.refetch()}>
+          Reintentar
+        </Button>
       </div>
     );
   }
@@ -472,13 +604,14 @@ export function AddressesPage() {
   return (
     <div className="flex flex-col gap-6">
       <AccountSectionAnalytics section={ANALYTICS_SECTIONS.DIRECCIONES} />
-      <h1 className="text-page-title">{direccionesNav.label}</h1>
+      <SectionHeader title={direccionesNav.label} />
+      <OnboardingProgress currentSection="direcciones" isCreating={isCreating} />
 
       <Formik<AddressesFormValues>
         initialValues={initialValues}
         enableReinitialize
         validate={validateAddressesForm}
-        validateOnBlur={false}
+        validateOnBlur
         validateOnChange={false}
         onSubmit={onSubmit}
       >
@@ -486,19 +619,25 @@ export function AddressesPage() {
           values,
           errors,
           touched,
+          dirty,
           handleChange,
           handleBlur,
           handleSubmit,
           isSubmitting,
           setFieldValue,
           submitCount,
+          submitForm,
         }) => {
           const uniqueSchedule =
             !values.manyAddresses || values.uniqueSchedule;
           const visibleAddresses = values.manyAddresses
             ? values.addresses
             : values.addresses.slice(0, 1);
+          const atAddressCap =
+            values.addresses.length >= addressesLimit;
+
           function addAddress() {
+            if (atAddressCap) return;
             const entry = emptyAddressEntry();
             void setFieldValue("addresses", [...values.addresses, entry]);
             accordion.openOnly(entry.clientId);
@@ -506,11 +645,48 @@ export function AddressesPage() {
 
           function removeAddress(clientId: string) {
             if (values.addresses.length <= 1) return;
+            const idx = values.addresses.findIndex(
+              (e) => e.clientId === clientId,
+            );
+            const item = values.addresses[idx];
+            if (item) {
+              undo.capture(
+                item,
+                idx,
+                item.line1.trim() || "Dirección sin nombre",
+              );
+            }
             const next = values.addresses.filter(
               (entry) => entry.clientId !== clientId,
             );
             void setFieldValue("addresses", next);
             accordion.close(clientId);
+          }
+
+          function reorderAddresses(activeId: string, overId: string) {
+            const oldIndex = values.addresses.findIndex(
+              (e) => e.clientId === activeId,
+            );
+            const newIndex = values.addresses.findIndex(
+              (e) => e.clientId === overId,
+            );
+            if (oldIndex !== -1 && newIndex !== -1) {
+              void setFieldValue(
+                "addresses",
+                arrayMove(values.addresses, oldIndex, newIndex),
+              );
+              if (!isCreating) {
+                // Auto-save reorder in edit mode.
+                requestAnimationFrame(() => void submitForm());
+              }
+            }
+          }
+
+          function restoreAddress(item: AddressEntry, index: number) {
+            const next = [...values.addresses];
+            next.splice(index, 0, item);
+            void setFieldValue("addresses", next);
+            accordion.openOnly(item.clientId);
           }
 
           return (
@@ -519,98 +695,236 @@ export function AddressesPage() {
               onSubmit={handleSubmit}
               noValidate
             >
-              <fieldset className="flex flex-col gap-3">
-                <legend className="sr-only">Modo de direcciones</legend>
-                <label className="flex min-h-11 items-start gap-3">
-                  <input
-                    type="checkbox"
-                    checked={values.manyAddresses}
-                    onChange={(event) => {
-                      const checked = event.target.checked;
-                      void setFieldValue("manyAddresses", checked);
-                      if (!checked) {
-                        void setFieldValue("uniqueSchedule", true);
-                        if (values.addresses.length > 1) {
-                          void setFieldValue(
-                            "addresses",
-                            values.addresses.slice(0, 1),
-                          );
+              <UnsavedGuard dirty={dirty} isSubmitting={isSubmitting} />
+              <DraftSync values={values} dirty={dirty} draftKey="direcciones" />
+              <ScrollToError submitCount={submitCount} errors={errors} />
+              {values.manyAddresses && (
+                <AutoExpandErrors
+                  submitCount={submitCount}
+                  errors={errors}
+                  items={values.addresses}
+                  accordion={accordion}
+                />
+              )}
+              {allowMultipleAddresses ? (
+                <fieldset className="flex flex-col gap-3">
+                  <legend className="sr-only">Modo de direcciones</legend>
+                  <label className="flex min-h-11 items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={values.manyAddresses}
+                      onChange={(event) => {
+                        const checked = event.target.checked;
+                        void setFieldValue("manyAddresses", checked);
+                        if (!checked) {
+                          void setFieldValue("uniqueSchedule", true);
+                          if (values.addresses.length > 1) {
+                            void setFieldValue(
+                              "addresses",
+                              values.addresses.slice(0, 1),
+                            );
+                          }
                         }
+                      }}
+                      className="mt-1 size-5 shrink-0 accent-brand"
+                      disabled={isSubmitting}
+                    />
+                    <span className="text-body text-ink">
+                      Mi negocio tiene muchas direcciones
+                    </span>
+                  </label>
+                  <label
+                    className={cn(
+                      "flex min-h-11 items-start gap-3",
+                      !values.manyAddresses && "opacity-50",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={values.uniqueSchedule}
+                      onChange={(event) =>
+                        void setFieldValue("uniqueSchedule", event.target.checked)
                       }
-                    }}
-                    className="mt-1 size-5 shrink-0 accent-brand"
-                    disabled={isSubmitting}
-                  />
-                  <span className="text-body text-ink">
-                    Mi negocio tiene muchas direcciones
-                  </span>
-                </label>
-                <label
-                  className={cn(
-                    "flex min-h-11 items-start gap-3",
-                    !values.manyAddresses && "opacity-50",
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    checked={values.uniqueSchedule}
-                    onChange={(event) =>
-                      void setFieldValue("uniqueSchedule", event.target.checked)
-                    }
-                    className="mt-1 size-5 shrink-0 accent-brand"
-                    disabled={isSubmitting || !values.manyAddresses}
-                  />
-                  <span className="text-body text-ink">
-                    Tengo un horario de atención único
-                  </span>
-                </label>
-              </fieldset>
+                      className="mt-1 size-5 shrink-0 accent-brand"
+                      disabled={isSubmitting || !values.manyAddresses}
+                    />
+                    <span className="text-body text-ink">
+                      Tengo un horario de atención único
+                    </span>
+                  </label>
+                </fieldset>
+              ) : null}
 
               {!values.manyAddresses ? (
-                <div className="flex flex-col gap-5">
-                  <AddressFields
-                    namePrefix="addresses.0"
-                    values={visibleAddresses[0]!}
-                    disabled={isSubmitting}
-                    submitCount={submitCount}
-                    errors={
-                      Array.isArray(errors.addresses)
-                        ? (errors.addresses[0] as FormikErrors<AddressEntry>)
-                        : undefined
-                    }
-                    touched={
-                      Array.isArray(touched.addresses)
-                        ? (touched.addresses[0] as FormikTouched<AddressEntry>)
-                        : undefined
-                    }
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                  />
-                  <ScheduleFields
-                    namePrefix="sharedDays"
-                    days={values.sharedDays}
-                    services={services}
-                    disabled={isSubmitting}
-                    submitCount={submitCount}
-                    errors={
-                      errors.sharedDays as
-                        | FormikErrors<DayHoursValue>[]
-                        | string
-                        | undefined
-                    }
-                    touched={
-                      Array.isArray(touched.sharedDays)
-                        ? touched.sharedDays
-                        : undefined
-                    }
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    setFieldValue={setFieldValue}
-                  />
+                <div className="flex flex-col gap-4">
+                  {/* ── Address fields (expanded) ── */}
+                  <details
+                    open
+                    className="group/addr rounded-control border border-border bg-surface"
+                  >
+                    <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 select-none [&::-webkit-details-marker]:hidden">
+                      <span
+                        className="text-meta text-muted transition-transform group-open/addr:rotate-90"
+                        aria-hidden
+                      >
+                        ▸
+                      </span>
+                      <h2 className="text-section font-semibold text-ink">
+                        Dirección
+                      </h2>
+                    </summary>
+                    <div className="flex flex-col gap-5 border-t border-border px-4 py-4">
+                      <AddressFields
+                        namePrefix="addresses.0"
+                        values={visibleAddresses[0]!}
+                        disabled={isSubmitting}
+                        submitCount={submitCount}
+                        errors={
+                          Array.isArray(errors.addresses)
+                            ? (errors.addresses[0] as FormikErrors<AddressEntry>)
+                            : undefined
+                        }
+                        touched={
+                          Array.isArray(touched.addresses)
+                            ? (touched.addresses[0] as FormikTouched<AddressEntry>)
+                            : undefined
+                        }
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                      />
+                    </div>
+                  </details>
+
+                  {/* ── Schedule rules (collapsed) — above the schedule array ── */}
+                  <details className="group/srules rounded-control border border-border bg-surface">
+                    <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 select-none [&::-webkit-details-marker]:hidden">
+                      <span
+                        className="text-meta text-muted transition-transform group-open/srules:rotate-90"
+                        aria-hidden
+                      >
+                        ▸
+                      </span>
+                      <h2 className="text-section font-semibold text-muted">
+                        Reglas de horarios para el asistente
+                      </h2>
+                    </summary>
+                    <div className="flex flex-col gap-2 border-t border-border px-4 py-4">
+                      <TextArea
+                        label="Reglas o contexto adicional"
+                        name="scheduleRules"
+                        autoCapitalize="sentences"
+                        value={values.scheduleRules}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        hint="Texto libre que el asistente AI usará para interpretar mejor tus horarios. Máximo 2000 caracteres."
+                        error={submitCount > 0 ? errors.scheduleRules : undefined}
+                        disabled={isSubmitting}
+                        maxLength={RULES_MAX}
+                        example="El bloque 17:00-20:00 tiene clases cada hora: 17-18, 18-19, 19-20"
+                      />
+                    </div>
+                  </details>
+
+                  {/* ── Schedule (expanded) ── */}
+                  <details
+                    open
+                    className="group/sched rounded-control border border-border bg-surface"
+                  >
+                    <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 select-none [&::-webkit-details-marker]:hidden">
+                      <span
+                        className="text-meta text-muted transition-transform group-open/sched:rotate-90"
+                        aria-hidden
+                      >
+                        ▸
+                      </span>
+                      <h2 className="text-section font-semibold text-ink">
+                        Horario de atención
+                      </h2>
+                    </summary>
+                    <div className="flex flex-col gap-3 border-t border-border px-4 py-4">
+                      <p className="text-meta text-muted">
+                        Puedes agregar varias franjas el mismo día, por ejemplo
+                        mañana y tarde.
+                      </p>
+                      <ScheduleFields
+                        namePrefix="sharedDays"
+                        days={values.sharedDays}
+                        services={services}
+                        disabled={isSubmitting}
+                        submitCount={submitCount}
+                        errors={
+                          errors.sharedDays as
+                            | FormikErrors<DayHoursValue>[]
+                            | string
+                            | undefined
+                        }
+                        touched={
+                          Array.isArray(touched.sharedDays)
+                            ? touched.sharedDays
+                            : undefined
+                        }
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        setFieldValue={setFieldValue}
+                        hideHeader
+                      />
+                    </div>
+                  </details>
+
+                  {/* Proactive upgrade: unlock multiple addresses */}
+                  {!allowMultipleAddresses && !isTopPlan ? (
+                    <UpgradePlanCallout
+                      isTopPlan={isTopPlan}
+                      isSubmitting={isSubmitting}
+                      description="Tu plan actual permite una sola dirección. Con un plan superior puedes agregar múltiples sucursales, cada una con su propio horario de atención."
+                      buttonLabel="Ver Planes"
+                      onUpgradeClick={() => {
+                        postSaveActionRef.current = "plans";
+                        void submitForm();
+                      }}
+                    />
+                  ) : null}
                 </div>
               ) : (
                 <div className="flex flex-col gap-4">
+                  <UndoBanner undo={undo} onRestore={restoreAddress} />
+
+                  {/* ── Address rules (collapsed) — above the addresses array ── */}
+                  <details className="group/arules rounded-control border border-border bg-surface">
+                    <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 select-none [&::-webkit-details-marker]:hidden">
+                      <span
+                        className="text-meta text-muted transition-transform group-open/arules:rotate-90"
+                        aria-hidden
+                      >
+                        ▸
+                      </span>
+                      <h2 className="text-section font-semibold text-muted">
+                        Reglas de direcciones para el asistente
+                      </h2>
+                    </summary>
+                    <div className="flex flex-col gap-2 border-t border-border px-4 py-4">
+                      <TextArea
+                        label="Reglas o contexto adicional"
+                        name="addressRules"
+                        autoCapitalize="sentences"
+                        value={values.addressRules}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        hint="Texto libre que el asistente AI usará para interpretar mejor tus direcciones. Máximo 2000 caracteres."
+                        error={submitCount > 0 ? errors.addressRules : undefined}
+                        disabled={isSubmitting}
+                        maxLength={RULES_MAX}
+                        example="La sede norte solo atiende con cita previa"
+                      />
+                    </div>
+                  </details>
+
                   <div className="flex flex-col gap-2">
+                    <SortableList
+                      items={visibleAddresses.map((e) => e.clientId)}
+                      onReorder={reorderAddresses}
+                      disabled={isSubmitting}
+                    >
                     {visibleAddresses.map((entry, index) => {
                       const isOpen = accordion.isOpen(entry.clientId);
                       const entryErrors = Array.isArray(errors.addresses)
@@ -625,58 +939,107 @@ export function AddressesPage() {
                         : undefined;
 
                       return (
-                        <div
+                        <SortableItem
                           key={entry.clientId}
+                          id={entry.clientId}
+                          disabled={isSubmitting}
+                        >
+                          {(listeners) => (
+                        <div
+                          id={`item-${entry.clientId}`}
                           className="overflow-hidden rounded-control border border-border bg-surface"
                         >
-                          <button
-                            type="button"
-                            className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset"
-                            aria-expanded={isOpen}
-                            onClick={() => accordion.toggleOpen(entry.clientId)}
-                          >
-                            <span className="text-label font-semibold text-ink">
-                              {addressTitle(entry, index)}
-                            </span>
-                            <span className="text-meta text-muted" aria-hidden>
-                              {isOpen ? "−" : "+"}
-                            </span>
-                          </button>
+                          <div className="flex items-center">
+                            <DragHandle listeners={listeners} disabled={isSubmitting} />
+                            <button
+                              type="button"
+                              className="flex min-h-11 flex-1 items-center justify-between gap-3 pr-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset"
+                              aria-expanded={isOpen}
+                              onClick={() => accordion.toggleOpen(entry.clientId)}
+                            >
+                              <span className="text-label font-semibold text-ink">
+                                {addressTitle(entry, index)}
+                              </span>
+                              <span className="text-meta text-muted" aria-hidden>
+                                {isOpen ? "−" : "+"}
+                              </span>
+                            </button>
+                          </div>
                           {isOpen ? (
-                            <div className="flex flex-col gap-5 border-t border-border px-4 py-4">
-                              <AddressFields
-                                namePrefix={`addresses.${index}`}
-                                values={entry}
-                                disabled={isSubmitting}
-                                submitCount={submitCount}
-                                errors={entryErrors}
-                                touched={entryTouched}
-                                onChange={handleChange}
-                                onBlur={handleBlur}
-                              />
+                            <div className="flex flex-col gap-4 border-t border-border px-4 py-4">
+                              {/* ── Address fields (expanded) ── */}
+                              <details
+                                open
+                                className="group/addr rounded-control border border-border bg-surface"
+                              >
+                                <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 select-none [&::-webkit-details-marker]:hidden">
+                                  <span
+                                    className="text-meta text-muted transition-transform group-open/addr:rotate-90"
+                                    aria-hidden
+                                  >
+                                    ▸
+                                  </span>
+                                  <h3 className="text-section font-semibold text-ink">
+                                    Dirección
+                                  </h3>
+                                </summary>
+                                <div className="flex flex-col gap-5 border-t border-border px-4 py-4">
+                                  <AddressFields
+                                    namePrefix={`addresses.${index}`}
+                                    values={entry}
+                                    disabled={isSubmitting}
+                                    submitCount={submitCount}
+                                    errors={entryErrors}
+                                    touched={entryTouched}
+                                    onChange={handleChange}
+                                    onBlur={handleBlur}
+                                  />
+                                </div>
+                              </details>
+
                               {!uniqueSchedule ? (
-                                <ScheduleFields
-                                  namePrefix={`addresses.${index}.days`}
-                                  days={entry.days}
-                                  services={services}
-                                  disabled={isSubmitting}
-                                  submitCount={submitCount}
-                                  errors={
-                                    entryErrors?.days as
-                                      | FormikErrors<DayHoursValue>[]
-                                      | string
-                                      | undefined
-                                  }
-                                  touched={
-                                    Array.isArray(entryTouched?.days)
-                                      ? entryTouched.days
-                                      : undefined
-                                  }
-                                  onChange={handleChange}
-                                  onBlur={handleBlur}
-                                  setFieldValue={setFieldValue}
-                                />
+                                <details
+                                  open
+                                  className="group/sched rounded-control border border-border bg-surface"
+                                >
+                                  <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 select-none [&::-webkit-details-marker]:hidden">
+                                    <span
+                                      className="text-meta text-muted transition-transform group-open/sched:rotate-90"
+                                      aria-hidden
+                                    >
+                                      ▸
+                                    </span>
+                                    <h3 className="text-section font-semibold text-ink">
+                                      Horario de atención
+                                    </h3>
+                                  </summary>
+                                  <div className="flex flex-col gap-3 border-t border-border px-4 py-4">
+                                    <ScheduleFields
+                                      namePrefix={`addresses.${index}.days`}
+                                      days={entry.days}
+                                      services={services}
+                                      disabled={isSubmitting}
+                                      submitCount={submitCount}
+                                      errors={
+                                        entryErrors?.days as
+                                          | FormikErrors<DayHoursValue>[]
+                                          | string
+                                          | undefined
+                                      }
+                                      touched={
+                                        Array.isArray(entryTouched?.days)
+                                          ? entryTouched.days
+                                          : undefined
+                                      }
+                                      onChange={handleChange}
+                                      onBlur={handleBlur}
+                                      setFieldValue={setFieldValue}
+                                      hideHeader
+                                    />
+                                  </div>
+                                </details>
                               ) : null}
+
                               {values.addresses.length > 1 ? (
                                 <div>
                                   <Button
@@ -694,73 +1057,135 @@ export function AddressesPage() {
                             </div>
                           ) : null}
                         </div>
+                          )}
+                        </SortableItem>
                       );
                     })}
+                    </SortableList>
                   </div>
 
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="w-full sm:w-auto"
-                    disabled={isSubmitting}
-                    onClick={addAddress}
-                  >
-                    + Agregar dirección
-                  </Button>
+                  {allowMultipleAddresses ? (
+                    atAddressCap ? (
+                      <UpgradePlanCallout
+                        isTopPlan={isTopPlan}
+                        isSubmitting={isSubmitting}
+                        description={`Has alcanzado el límite de ${addressesLimit === Infinity ? "" : addressesLimit + " "}direcciones de tu plan. Mejora tu plan para agregar más sucursales.`}
+                        onUpgradeClick={() => {
+                          postSaveActionRef.current = isTopPlan
+                            ? "sales"
+                            : "plans";
+                          void submitForm();
+                        }}
+                      />
+                    ) : (
+                      <div>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          className="w-full sm:w-auto"
+                          disabled={isSubmitting}
+                          onClick={addAddress}
+                        >
+                          + Agregar dirección
+                        </Button>
+                      </div>
+                    )
+                  ) : null}
+
+                  {/* ── Schedule rules (collapsed) — above the schedule array ── */}
+                  <details className="group/srules rounded-control border border-border bg-surface">
+                    <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 select-none [&::-webkit-details-marker]:hidden">
+                      <span
+                        className="text-meta text-muted transition-transform group-open/srules:rotate-90"
+                        aria-hidden
+                      >
+                        ▸
+                      </span>
+                      <h2 className="text-section font-semibold text-muted">
+                        Reglas de horarios para el asistente
+                      </h2>
+                    </summary>
+                    <div className="flex flex-col gap-2 border-t border-border px-4 py-4">
+                      <TextArea
+                        label="Reglas o contexto adicional"
+                        name="scheduleRules"
+                        autoCapitalize="sentences"
+                        value={values.scheduleRules}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        hint="Texto libre que el asistente AI usará para interpretar mejor tus horarios. Máximo 2000 caracteres."
+                        error={submitCount > 0 ? errors.scheduleRules : undefined}
+                        disabled={isSubmitting}
+                        maxLength={RULES_MAX}
+                        example="El bloque 17:00-20:00 tiene clases cada hora: 17-18, 18-19, 19-20"
+                      />
+                    </div>
+                  </details>
 
                   {uniqueSchedule ? (
-                    <ScheduleFields
-                      namePrefix="sharedDays"
-                      days={values.sharedDays}
-                      services={services}
-                      disabled={isSubmitting}
-                      submitCount={submitCount}
-                      errors={
-                        errors.sharedDays as
-                          | FormikErrors<DayHoursValue>[]
-                          | string
-                          | undefined
-                      }
-                      touched={
-                        Array.isArray(touched.sharedDays)
-                          ? touched.sharedDays
-                          : undefined
-                      }
-                      onChange={handleChange}
-                      onBlur={handleBlur}
-                      setFieldValue={setFieldValue}
-                    />
+                    <details
+                      open
+                      className="group/sched rounded-control border border-border bg-surface"
+                    >
+                      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 select-none [&::-webkit-details-marker]:hidden">
+                        <span
+                          className="text-meta text-muted transition-transform group-open/sched:rotate-90"
+                          aria-hidden
+                        >
+                          ▸
+                        </span>
+                        <h2 className="text-section font-semibold text-ink">
+                          Horario de atención
+                        </h2>
+                      </summary>
+                      <div className="flex flex-col gap-3 border-t border-border px-4 py-4">
+                        <p className="text-meta text-muted">
+                          Puedes agregar varias franjas el mismo día, por
+                          ejemplo mañana y tarde.
+                        </p>
+                        <ScheduleFields
+                          namePrefix="sharedDays"
+                          days={values.sharedDays}
+                          services={services}
+                          disabled={isSubmitting}
+                          submitCount={submitCount}
+                          errors={
+                            errors.sharedDays as
+                              | FormikErrors<DayHoursValue>[]
+                              | string
+                              | undefined
+                          }
+                          touched={
+                            Array.isArray(touched.sharedDays)
+                              ? touched.sharedDays
+                              : undefined
+                          }
+                          onChange={handleChange}
+                          onBlur={handleBlur}
+                          setFieldValue={setFieldValue}
+                          hideHeader
+                        />
+                      </div>
+                    </details>
                   ) : null}
                 </div>
               )}
 
-              {submitCount > 0 &&
-              (errors.addresses || errors.sharedDays) &&
-              !formError ? (
-                <p role="alert" className="form-error text-label font-semibold">
-                  Revisa los campos marcados en rojo.
-                </p>
-              ) : null}
-
-              {formError ? (
-                <p role="alert" className="form-error text-label font-semibold">
-                  {formError}
-                </p>
-              ) : null}
-
-              {savedMessage ? (
-                <p role="status" className="text-label text-ink">
-                  {savedMessage}
-                </p>
-              ) : null}
-
-              <div>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting
-                    ? "Guardando…"
-                    : "Guardar direcciones y horarios"}
-                </Button>
-              </div>
+              <FormFooter
+                sectionId="direcciones"
+                isCreating={isCreating}
+                isSubmitting={isSubmitting}
+                formError={formError}
+                validationError={
+                  submitCount > 0 &&
+                  (errors.addresses || errors.sharedDays) &&
+                  !formError
+                    ? "Revisa los campos marcados en rojo."
+                    : null
+                }
+                savedMessage={savedMessage}
+                showSaved={saveCount > 0}
+              />
             </form>
           );
         }}

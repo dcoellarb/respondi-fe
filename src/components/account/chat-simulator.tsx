@@ -131,7 +131,7 @@ export function ChatSimulator({
       append({
         id: newMessageId(),
         role: "agent",
-        text: result.whatsappMessage.text.body.trim(),
+        text: result.channelMessage.text.body.trim(),
       });
       analytics.capture(ANALYTICS_EVENTS.SIMULATOR_REPLY_OK, {
         [ANALYTICS_PROPS.SURFACE]: surface,

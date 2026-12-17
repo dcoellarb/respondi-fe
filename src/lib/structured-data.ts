@@ -1,7 +1,9 @@
-import { faq } from "@/content/faq";
+import type { FaqItem } from "@/content/faq";
 import { absoluteUrl, site } from "@/lib/site";
 
-export function siteJsonLd() {
+export function siteJsonLd(priceAmount?: string, priceLabel?: string) {
+  const amount = priceAmount ?? site.priceAmount;
+  const label = priceLabel ?? site.priceLabel;
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -36,20 +38,20 @@ export function siteJsonLd() {
         description: site.description,
         offers: {
           "@type": "Offer",
-          price: site.priceAmount,
+          price: amount,
           priceCurrency: site.priceCurrency,
-          description: `${site.priceLabel}. El precio total, incluidos los impuestos aplicables, se muestra antes de pagar.`,
+          description: `${label}. El precio total, incluidos los impuestos aplicables, se muestra antes de pagar.`,
         },
       },
     ],
   };
 }
 
-export function faqJsonLd() {
+export function faqJsonLd(items: FaqItem[]) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: faq.map((item) => ({
+    mainEntity: items.map((item) => ({
       "@type": "Question",
       name: item.question,
       acceptedAnswer: {

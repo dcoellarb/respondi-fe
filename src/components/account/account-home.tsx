@@ -1,17 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useMemo, useSyncExternalStore } from "react";
 import {
   useAccount,
   useAddresses,
   useFaqs,
+  useInstagramConnection,
+  useMessengerConnection,
+  usePlans,
   useProducts,
   useWhatsAppConnection,
 } from "@/api/hooks";
 import { readAuthSession } from "@/api/session";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { SkeletonDashboard } from "@/components/ui/skeleton";
 import { ChatSimulator } from "@/components/account/chat-simulator";
 import { useAnalytics } from "@/hooks/use-analytics";
 import { accountErrorMessage } from "@/lib/account-messages";
@@ -61,7 +65,16 @@ export function AccountHomePage() {
   const skipped = useSkippedSections(ownerId);
 
   const account = useAccount();
+  // Pre-fetch plans so the data is cached in React Query for
+  // SubscriptionPage, ProductsForm, AddressesForm, etc.
+  usePlans();
   const whatsapp = useWhatsAppConnection({
+    enabled: Boolean(account.data),
+  });
+  const messenger = useMessengerConnection({
+    enabled: Boolean(account.data),
+  });
+  const instagram = useInstagramConnection({
     enabled: Boolean(account.data),
   });
   const products = useProducts(
@@ -79,15 +92,21 @@ export function AccountHomePage() {
 
     return {
       negocio: Boolean(account.data?.businessName?.trim()),
-      whatsapp: whatsapp.data?.connected === true,
+      conexiones:
+        whatsapp.data?.connected === true ||
+        messenger.data?.connected === true ||
+        instagram.data?.connected === true,
       productos: productItems.length > 0,
       direcciones:
         addressItems.length > 0 || hours.length > 0,
       preguntas: faqItems.length > 0,
+      suscripcion: account.data?.plan != null,
     };
   }, [
     account.data,
     whatsapp.data?.connected,
+    messenger.data?.connected,
+    instagram.data?.connected,
     products.data?.items,
     addresses.data?.items,
     faqs.data?.items,
@@ -97,17 +116,14 @@ export function AccountHomePage() {
     account.isLoading ||
     (Boolean(account.data) &&
       (whatsapp.isLoading ||
+        messenger.isLoading ||
+        instagram.isLoading ||
         products.isLoading ||
         addresses.isLoading ||
         faqs.isLoading));
 
   if (loading) {
-    return (
-      <div className="flex flex-col gap-4">
-        <h1 className="text-page-title">Tu cuenta</h1>
-        <p className="text-body text-muted">Cargando el estado de tu cuenta…</p>
-      </div>
-    );
+    return <SkeletonDashboard cards={6} />;
   }
 
   if (account.isError) {
@@ -117,6 +133,9 @@ export function AccountHomePage() {
         <p role="alert" className="form-error text-body font-semibold">
           {accountErrorMessage(account.error)}
         </p>
+        <Button type="button" onClick={() => void account.refetch()}>
+          Reintentar
+        </Button>
       </div>
     );
   }
@@ -138,9 +157,20 @@ export function AccountHomePage() {
     <CompletedHome
       businessName={account.data?.businessName ?? "Tu negocio"}
       businessPhone={account.data?.phone}
+      planName={account.data?.plan?.name ?? null}
       whatsappPhone={
         whatsapp.data?.connected === true
           ? whatsapp.data.phoneE164
+          : null
+      }
+      messengerPageName={
+        messenger.data?.connected === true
+          ? messenger.data.pageName
+          : null
+      }
+      instagramUsername={
+        instagram.data?.connected === true
+          ? instagram.data.igUsername
           : null
       }
       productCount={products.data?.items.length ?? 0}
@@ -197,10 +227,13 @@ function OnboardingFlow({
   }
 
   const dataSections = ONBOARDING_SECTIONS.filter(
-    (section) => section.id !== "whatsapp",
+    (section) => section.id !== "conexiones" && section.id !== "suscripcion",
   );
-  const whatsappSection = ONBOARDING_SECTIONS.find(
-    (section) => section.id === "whatsapp",
+  const suscripcionSection = ONBOARDING_SECTIONS.find(
+    (section) => section.id === "suscripcion",
+  )!;
+  const conexionesSection = ONBOARDING_SECTIONS.find(
+    (section) => section.id === "conexiones",
   )!;
 
   return (
@@ -256,16 +289,29 @@ function OnboardingFlow({
         ) : null}
 
         <OnboardingStepCard
-          section={whatsappSection}
+          section={suscripcionSection}
           stepNumber={dataSections.length + 1}
-          status={sectionStatus(whatsappSection.id, presence, skipped)}
+          status={sectionStatus(suscripcionSection.id, presence, skipped)}
           locked={
             !hasProfile &&
-            sectionStatus(whatsappSection.id, presence, skipped) === "pending"
+            sectionStatus(suscripcionSection.id, presence, skipped) === "pending"
           }
           skippable={false}
-          onStart={() => trackSectionStart(whatsappSection.id)}
-          onSkip={() => trackSectionSkip(whatsappSection.id)}
+          onStart={() => trackSectionStart(suscripcionSection.id)}
+          onSkip={() => trackSectionSkip(suscripcionSection.id)}
+        />
+
+        <OnboardingStepCard
+          section={conexionesSection}
+          stepNumber={dataSections.length + 2}
+          status={sectionStatus(conexionesSection.id, presence, skipped)}
+          locked={
+            !hasProfile &&
+            sectionStatus(conexionesSection.id, presence, skipped) === "pending"
+          }
+          skippable={false}
+          onStart={() => trackSectionStart(conexionesSection.id)}
+          onSkip={() => trackSectionSkip(conexionesSection.id)}
         />
       </ol>
     </div>
@@ -413,7 +459,10 @@ function StatusBadge({ status }: { status: OnboardingSectionStatus }) {
 function CompletedHome({
   businessName,
   businessPhone,
+  planName,
   whatsappPhone,
+  messengerPageName,
+  instagramUsername,
   productCount,
   addressCount,
   faqCount,
@@ -422,7 +471,10 @@ function CompletedHome({
 }: {
   businessName: string;
   businessPhone: string | null | undefined;
+  planName: string | null;
   whatsappPhone: string | null;
+  messengerPageName: string | null;
+  instagramUsername: string | null;
   productCount: number;
   addressCount: number;
   faqCount: number;
@@ -467,9 +519,17 @@ function CompletedHome({
                 case "negocio":
                   detail = businessName;
                   break;
-                case "whatsapp":
-                  detail = whatsappPhone || "Sin conectar";
+                case "conexiones": {
+                  const parts: string[] = [];
+                  if (whatsappPhone) parts.push(`WhatsApp: ${whatsappPhone}`);
+                  if (messengerPageName)
+                    parts.push(`Messenger: ${messengerPageName}`);
+                  if (instagramUsername)
+                    parts.push(`Instagram: @${instagramUsername}`);
+                  detail =
+                    parts.length > 0 ? parts.join(" · ") : "Sin conexiones";
                   break;
+                }
                 case "productos":
                   detail =
                     productCount === 0
@@ -494,44 +554,57 @@ function CompletedHome({
                       ? "Sin preguntas"
                       : `${faqCount} pregunta${faqCount === 1 ? "" : "s"}`;
                   break;
+                case "suscripcion":
+                  detail = planName ?? "Sin plan";
+                  break;
               }
 
-              return (
-                <li
-                  key={section.id}
-                  className="rounded-control border border-border bg-surface px-4 py-3"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex flex-col gap-1">
-                      <p className="text-label font-semibold text-ink">
-                        {section.label}
-                      </p>
-                      <p className="text-meta text-muted">{detail}</p>
-                    </div>
+              /* Insert the simulator button before suscripción, matching the onboarding flow order. */
+              const simulatorButton =
+                section.id === "suscripcion" ? (
+                  <li key="simulador" className="list-none">
                     <Link
-                      href={section.href}
-                      className="shrink-0 text-label font-semibold text-brand underline-offset-2 hover:underline"
+                      href="/cuenta/simulador"
+                      className={buttonClassName("primary", "w-full lg:hidden")}
+                      onClick={() => {
+                        analytics.capture(
+                          ANALYTICS_EVENTS.SIMULATOR_OPEN_CLICK,
+                          {
+                            [ANALYTICS_PROPS.SURFACE]:
+                              ANALYTICS_SURFACES.PRIVATE_HOME,
+                            [ANALYTICS_PROPS.PAGE_PATH]: "/cuenta",
+                          },
+                        );
+                      }}
                     >
-                      Editar
+                      Probar simulador de chat
                     </Link>
-                  </div>
-                </li>
+                  </li>
+                ) : null;
+
+              return (
+                <Fragment key={section.id}>
+                  {simulatorButton}
+                  <li className="rounded-control border border-border bg-surface px-4 py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex flex-col gap-1">
+                        <p className="text-label font-semibold text-ink">
+                          {section.label}
+                        </p>
+                        <p className="text-meta text-muted">{detail}</p>
+                      </div>
+                      <Link
+                        href={section.href}
+                        className="shrink-0 text-label font-semibold text-brand underline-offset-2 hover:underline"
+                      >
+                        Editar
+                      </Link>
+                    </div>
+                  </li>
+                </Fragment>
               );
             })}
           </ul>
-
-          <Link
-            href="/cuenta/simulador"
-            className={buttonClassName("primary", "w-full lg:hidden")}
-            onClick={() => {
-              analytics.capture(ANALYTICS_EVENTS.SIMULATOR_OPEN_CLICK, {
-                [ANALYTICS_PROPS.SURFACE]: ANALYTICS_SURFACES.PRIVATE_HOME,
-                [ANALYTICS_PROPS.PAGE_PATH]: "/cuenta",
-              });
-            }}
-          >
-            Probar simulador de chat
-          </Link>
         </section>
 
         <section

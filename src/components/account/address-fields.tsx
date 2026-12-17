@@ -55,6 +55,8 @@ export function AddressFields({
         error={showError(submitCount, touched?.line1, errors?.line1)}
         disabled={disabled}
         maxLength={200}
+        required
+        example="Av. 6 de Diciembre N34-120 y Portugal"
       />
       <TextField
         label="Complemento"
@@ -65,10 +67,11 @@ export function AddressFields({
         value={values.line2}
         onChange={onChange}
         onBlur={onBlur}
-        hint="Opcional. Piso, local u otra referencia."
+        hint="Piso, local u otra referencia."
         error={showError(submitCount, touched?.line2, errors?.line2)}
         disabled={disabled}
         maxLength={200}
+        example="Piso 3, oficina 301"
       />
       <TextField
         label="Enlace de Google Maps"
@@ -87,6 +90,8 @@ export function AddressFields({
         error={showError(submitCount, touched?.mapsUrl, errors?.mapsUrl)}
         disabled={disabled}
         maxLength={80}
+        required
+        example="https://maps.app.goo.gl/abc123"
       />
     </div>
   );

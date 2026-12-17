@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AccountShell } from "@/components/account/account-shell";
 import { QueryProvider } from "@/api/query-provider";
+import { ToastProvider } from "@/components/ui/toast";
 
 export const metadata: Metadata = {
   robots: {
@@ -15,7 +16,9 @@ export const metadata: Metadata = {
 export default function PrivateLayout({ children }: { children: ReactNode }) {
   return (
     <QueryProvider>
-      <AccountShell>{children}</AccountShell>
+      <ToastProvider>
+        <AccountShell>{children}</AccountShell>
+      </ToastProvider>
     </QueryProvider>
   );
 }

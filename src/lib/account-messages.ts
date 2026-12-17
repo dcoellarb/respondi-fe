@@ -1,10 +1,17 @@
 import { isApiError } from "@/api/errors";
+import { FISCAL_MESSAGES } from "@/lib/fiscal";
 
 export function accountErrorMessage(error: unknown) {
   if (isApiError(error)) {
     switch (error.code) {
       case "MISSING_REQUIRED_FIELDS":
         return "Completa todos los campos obligatorios.";
+      case "INVALID_FISCAL_ID":
+        return FISCAL_MESSAGES.invalidId;
+      case "UNSUPPORTED_FISCAL_COUNTRY":
+        return FISCAL_MESSAGES.unsupportedCountry;
+      case "FISCAL_DATA_REQUIRED":
+        return FISCAL_MESSAGES.dataRequired;
       case "UNKNOWN_FIELD":
         return "El servidor rechazó algunos campos del producto. Inténtalo de nuevo.";
       case "INVALID_PHONE":
@@ -29,6 +36,16 @@ export function accountErrorMessage(error: unknown) {
         return "Respuesta inválida del servidor.";
       case "INTERNAL_ERROR":
         return "Error interno del servidor al guardar. Inténtalo de nuevo.";
+      case "PLAN_NOT_FOUND":
+        return "El plan seleccionado no existe. Recarga la página e intenta de nuevo.";
+      case "PLAN_ALREADY_ACTIVE":
+        return "Ya tienes este plan activo.";
+      case "INVALID_TRANSACTION":
+        return "No pudimos verificar tu pago. Contacta soporte si el cobro fue realizado.";
+      case "TRANSACTION_ALREADY_PROCESSED":
+        return "Este pago ya fue procesado.";
+      case "PAYPHONE_ERROR":
+        return "Error al procesar el pago. Inténtalo de nuevo en unos segundos.";
       case "META_GRAPH_ERROR":
       case "META_ERROR":
         return (
