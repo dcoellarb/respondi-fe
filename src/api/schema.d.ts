@@ -907,6 +907,47 @@ export interface components {
             /** @enum {boolean} */
             connected: false;
         };
+        MessengerConnectRequest: {
+            /** @description Facebook Login user access token; exchanged server-side for a Page Access Token. */
+            userAccessToken: string;
+            /** @description Facebook Page id to connect. */
+            pageId: string;
+        };
+        MessengerConnection: {
+            /** @enum {boolean} */
+            connected: true;
+            pageId: string;
+            pageName: string;
+            /** Format: date-time */
+            connectedAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        MessengerConnectionStatus: components["schemas"]["MessengerConnection"] | {
+            /** @enum {boolean} */
+            connected: false;
+        };
+        InstagramConnectRequest: {
+            /** @description Facebook Login user access token; exchanged server-side for a Page Access Token. */
+            userAccessToken: string;
+            /** @description Facebook Page id linked to the Instagram business account. */
+            pageId: string;
+        };
+        InstagramConnection: {
+            /** @enum {boolean} */
+            connected: true;
+            igUserId: string;
+            igUsername: string;
+            pageId: string;
+            /** Format: date-time */
+            connectedAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        InstagramConnectionStatus: components["schemas"]["InstagramConnection"] | {
+            /** @enum {boolean} */
+            connected: false;
+        };
         Deleted: {
             /** @enum {boolean} */
             deleted: true;
@@ -961,24 +1002,6 @@ export interface components {
         RefreshSession: {
             message: string;
             authResponse: components["schemas"]["AuthTokens"];
-        };
-        InstagramConnection: {
-            [key: string]: unknown;
-        };
-        InstagramConnectionStatus: {
-            [key: string]: unknown;
-        };
-        InstagramConnectRequest: {
-            [key: string]: unknown;
-        };
-        MessengerConnection: {
-            [key: string]: unknown;
-        };
-        MessengerConnectionStatus: {
-            [key: string]: unknown;
-        };
-        MessengerConnectRequest: {
-            [key: string]: unknown;
         };
     };
     responses: {
@@ -2564,7 +2587,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Monthly conversation or message quota exceeded */
+            /** @description Monthly message quota (plan messagesCap) exceeded */
             429: {
                 headers: {
                     [name: string]: unknown;
