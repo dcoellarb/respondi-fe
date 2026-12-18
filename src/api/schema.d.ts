@@ -650,18 +650,6 @@ export interface components {
             scheduleMode: "business" | "per_address";
             /** @description Business-wide hours. Always empty when scheduleMode is per_address. */
             hours: components["schemas"]["ScheduleWindow"][];
-            /** @description New WhatsApp conversation threads started in conversationsMonth (UTC). Lazily resets on month change. */
-            readonly conversationsThisMonth: number;
-            /**
-             * @description UTC calendar month key `YYYY-MM` for the conversation counter.
-             * @example 2026-11
-             */
-            readonly conversationsMonth: string;
-            /**
-             * @description Max new conversation threads allowed per UTC month.
-             * @example 100
-             */
-            readonly conversationsMonthlyLimit: number;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
