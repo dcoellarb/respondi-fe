@@ -9,7 +9,10 @@ import { isApiError } from "@/api/errors";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { TextLink } from "@/components/marketing/text-link";
-import { captureAnalyticsEvent } from "@/lib/analytics";
+import {
+  captureAnalyticsEvent,
+  identifyAnalyticsUser,
+} from "@/lib/analytics";
 import {
   ANALYTICS_EVENTS,
   ANALYTICS_PROPS,
@@ -78,7 +81,7 @@ export function RegisterForm() {
       [ANALYTICS_PROPS.PAGE_PATH]: "/registro",
     });
     try {
-      await signup({
+      const session = await signup({
         email: values.email.trim(),
         password: values.password,
         firstName: values.firstName.trim(),
@@ -87,6 +90,7 @@ export function RegisterForm() {
         acceptedTermsVersion: site.termsVersion,
         marketing: values.marketing ?? false,
       });
+      identifyAnalyticsUser(session.user);
       captureAnalyticsEvent(ANALYTICS_EVENTS.SIGNUP_COMPLETED, {
         [ANALYTICS_PROPS.PAGE_PATH]: "/registro",
       });
@@ -275,10 +279,11 @@ export function LoginForm() {
       [ANALYTICS_PROPS.PAGE_PATH]: "/iniciar-sesion",
     });
     try {
-      await signin({
+      const session = await signin({
         email: values.email.trim(),
         password: values.password,
       });
+      identifyAnalyticsUser(session.user);
       captureAnalyticsEvent(ANALYTICS_EVENTS.LOGIN_COMPLETED, {
         [ANALYTICS_PROPS.PAGE_PATH]: "/iniciar-sesion",
       });

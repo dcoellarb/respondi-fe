@@ -14,7 +14,19 @@ import { Button, buttonClassName } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { SkeletonStatus } from "@/components/ui/skeleton";
 import { accountErrorMessage } from "@/lib/account-messages";
-import { ANALYTICS_SECTIONS } from "@/lib/analytics-events";
+import {
+  ANALYTICS_CHANNELS,
+  ANALYTICS_CONNECT_STEPS,
+  ANALYTICS_SECTIONS,
+  type AnalyticsConnectStep,
+} from "@/lib/analytics-events";
+import {
+  trackChannelConnectFailed,
+  trackChannelConnectStarted,
+  trackChannelConnectSucceeded,
+  trackChannelDisconnected,
+  trackChannelDisconnectFailed,
+} from "@/lib/channel-analytics";
 import {
   type FacebookPage,
   FacebookLoginError,
@@ -30,6 +42,8 @@ import type { InstagramConnection } from "@/api/types";
  * permission is pending approval from Meta. Flip to `false` to re-enable.
  */
 const INSTAGRAM_COMING_SOON = true;
+
+const IG = ANALYTICS_CHANNELS.INSTAGRAM;
 
 const instagramNav = {
   label: "Instagram DMs",
@@ -99,22 +113,36 @@ export function InstagramConnectPage() {
     setUserAccessToken(null);
 
     if (!hasProfile) {
+      trackChannelConnectFailed(
+        IG,
+        ANALYTICS_CONNECT_STEPS.PRECONDITION,
+        "missing_profile",
+      );
       setFormError("Primero completa y guarda los datos del negocio.");
       return;
     }
     if (!metaReady) {
+      trackChannelConnectFailed(
+        IG,
+        ANALYTICS_CONNECT_STEPS.PRECONDITION,
+        "misconfigured",
+      );
       setFormError("Falta configurar el Facebook App ID en este entorno.");
       return;
     }
 
+    trackChannelConnectStarted(IG);
     setBusy(true);
+    let step: AnalyticsConnectStep = ANALYTICS_CONNECT_STEPS.META_LOGIN;
     try {
       const token = await instagramFacebookLogin();
       setUserAccessToken(token);
 
+      step = ANALYTICS_CONNECT_STEPS.PAGE_LIST;
       const userPages = await fetchFacebookPages(token);
       setPages(userPages);
     } catch (error) {
+      trackChannelConnectFailed(IG, step, error);
       setFormError(connectFlowErrorMessage(error));
     } finally {
       setBusy(false);
@@ -130,9 +158,11 @@ export function InstagramConnectPage() {
         userAccessToken,
         pageId: page.id,
       });
+      trackChannelConnectSucceeded(IG);
       setPages(null);
       setUserAccessToken(null);
     } catch (error) {
+      trackChannelConnectFailed(IG, ANALYTICS_CONNECT_STEPS.PAGE_SELECT, error);
       setFormError(connectFlowErrorMessage(error));
     } finally {
       setBusy(false);
@@ -144,7 +174,9 @@ export function InstagramConnectPage() {
     setBusy(true);
     try {
       await disconnect.mutateAsync();
+      trackChannelDisconnected(IG);
     } catch (error) {
+      trackChannelDisconnectFailed(IG, error);
       setFormError(accountErrorMessage(error));
     } finally {
       setBusy(false);

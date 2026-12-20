@@ -18,7 +18,19 @@ import {
   useConfirmDialog,
 } from "@/components/ui/confirm-dialog";
 import { accountErrorMessage } from "@/lib/account-messages";
-import { ANALYTICS_SECTIONS } from "@/lib/analytics-events";
+import {
+  ANALYTICS_CHANNELS,
+  ANALYTICS_CONNECT_STEPS,
+  ANALYTICS_SECTIONS,
+  type AnalyticsConnectStep,
+} from "@/lib/analytics-events";
+import {
+  trackChannelConnectFailed,
+  trackChannelConnectStarted,
+  trackChannelConnectSucceeded,
+  trackChannelDisconnected,
+  trackChannelDisconnectFailed,
+} from "@/lib/channel-analytics";
 import {
   type FacebookPage,
   FacebookLoginError,
@@ -28,6 +40,8 @@ import {
   preloadFacebookSdk,
 } from "@/lib/facebook-login";
 import type { MessengerConnection } from "@/api/types";
+
+const MSG = ANALYTICS_CHANNELS.MESSENGER;
 
 const messengerNav = {
   label: "Messenger",
@@ -94,22 +108,36 @@ export function MessengerConnectPage() {
     setUserAccessToken(null);
 
     if (!hasProfile) {
+      trackChannelConnectFailed(
+        MSG,
+        ANALYTICS_CONNECT_STEPS.PRECONDITION,
+        "missing_profile",
+      );
       setFormError("Primero completa y guarda los datos del negocio.");
       return;
     }
     if (!metaReady) {
+      trackChannelConnectFailed(
+        MSG,
+        ANALYTICS_CONNECT_STEPS.PRECONDITION,
+        "misconfigured",
+      );
       setFormError("Falta configurar el Facebook App ID en este entorno.");
       return;
     }
 
+    trackChannelConnectStarted(MSG);
     setBusy(true);
+    let step: AnalyticsConnectStep = ANALYTICS_CONNECT_STEPS.META_LOGIN;
     try {
       const token = await messengerFacebookLogin();
       setUserAccessToken(token);
 
+      step = ANALYTICS_CONNECT_STEPS.PAGE_LIST;
       const userPages = await fetchFacebookPages(token);
       setPages(userPages);
     } catch (error) {
+      trackChannelConnectFailed(MSG, step, error);
       setFormError(connectFlowErrorMessage(error));
     } finally {
       setBusy(false);
@@ -125,9 +153,11 @@ export function MessengerConnectPage() {
         userAccessToken,
         pageId: page.id,
       });
+      trackChannelConnectSucceeded(MSG);
       setPages(null);
       setUserAccessToken(null);
     } catch (error) {
+      trackChannelConnectFailed(MSG, ANALYTICS_CONNECT_STEPS.PAGE_SELECT, error);
       setFormError(connectFlowErrorMessage(error));
     } finally {
       setBusy(false);
@@ -139,7 +169,9 @@ export function MessengerConnectPage() {
     setBusy(true);
     try {
       await disconnect.mutateAsync();
+      trackChannelDisconnected(MSG);
     } catch (error) {
+      trackChannelDisconnectFailed(MSG, error);
       setFormError(accountErrorMessage(error));
     } finally {
       setBusy(false);

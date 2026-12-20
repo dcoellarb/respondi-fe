@@ -83,6 +83,48 @@ export function captureAnalyticsException(error: unknown) {
   posthog.captureException(error);
 }
 
+/**
+ * Tie this browser's events (including earlier anonymous marketing visits)
+ * to the account. Uses the Cognito id as distinct id; no email/name is sent
+ * (keep person properties free of PII). Safe to call repeatedly.
+ */
+export function identifyAnalyticsUser(
+  user: { cognitoId: string; authProvider?: string } | null | undefined,
+) {
+  if (!canUsePostHog()) return;
+  if (typeof window === "undefined") return;
+  if (!user?.cognitoId) return;
+  if (posthog.get_distinct_id() === user.cognitoId) return;
+  posthog.identify(
+    user.cognitoId,
+    user.authProvider ? { auth_provider: user.authProvider } : undefined,
+  );
+}
+
+/** Set properties on the identified person (e.g. current plan). */
+export function setAnalyticsPersonProperties(properties: AnalyticsProperties) {
+  if (!canUsePostHog()) return;
+  if (typeof window === "undefined") return;
+  posthog.setPersonProperties(properties);
+}
+
+/** Forget the identified user (call on sign-out). */
+export function resetAnalyticsUser() {
+  if (!canUsePostHog()) return;
+  if (typeof window === "undefined") return;
+  posthog.reset();
+}
+
+/** Short error code for event properties (API code, HTTP status, or SDK code). */
+export function analyticsErrorCode(error: unknown): string {
+  if (error && typeof error === "object") {
+    const e = error as { code?: unknown; status?: unknown };
+    if (typeof e.code === "string" && e.code) return e.code;
+    if (typeof e.status === "number") return String(e.status);
+  }
+  return "unknown";
+}
+
 /** @deprecated Prefer captureAnalyticsEvent(ANALYTICS_EVENTS.*, …) */
 export function track(event: string, path: string) {
   captureAnalyticsEvent(event, { [ANALYTICS_PROPS.PAGE_PATH]: path });

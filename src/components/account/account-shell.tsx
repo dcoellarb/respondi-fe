@@ -18,6 +18,12 @@ import {
 import { accountHomeNav, accountNav } from "@/components/account/account-nav";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
+import {
+  captureAnalyticsEvent,
+  identifyAnalyticsUser,
+  resetAnalyticsUser,
+} from "@/lib/analytics";
+import { ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@/lib/analytics-events";
 import { cn } from "@/lib/cn";
 
 function subscribeIsClient(onStoreChange: () => void) {
@@ -50,6 +56,12 @@ export function AccountShell({ children }: { children: ReactNode }) {
     }
   }, [isClient]);
 
+  // Covers sessions restored from storage (returning users, new tabs).
+  const sessionUser = session?.user;
+  useEffect(() => {
+    identifyAnalyticsUser(sessionUser);
+  }, [sessionUser]);
+
   useEffect(() => {
     if (!menuOpen) return;
 
@@ -71,11 +83,15 @@ export function AccountShell({ children }: { children: ReactNode }) {
   }
 
   async function onSignOut() {
+    captureAnalyticsEvent(ANALYTICS_EVENTS.LOGOUT, {
+      [ANALYTICS_PROPS.PAGE_PATH]: pathname,
+    });
     try {
       await signOut.mutateAsync();
     } catch {
       // Local session is cleared in signOut even if the request fails.
     }
+    resetAnalyticsUser();
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- auth handoff
     window.location.assign("/iniciar-sesion");
   }

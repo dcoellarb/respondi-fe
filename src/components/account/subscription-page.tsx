@@ -22,15 +22,20 @@ import {
   ConfirmDialog,
   useConfirmDialog,
 } from "@/components/ui/confirm-dialog";
-import {
-  trackAccountSectionSaveFailed,
-  trackAccountSectionSaveSuccess,
-} from "@/lib/account-analytics";
 import { ANALYTICS_SECTIONS } from "@/lib/analytics-events";
 import { accountErrorMessage } from "@/lib/account-messages";
 import { cn } from "@/lib/cn";
 import { isApiError } from "@/api/errors";
 import { FISCAL_MESSAGES, hasValidFiscalData } from "@/lib/fiscal";
+import {
+  trackCheckoutAbandoned,
+  trackCheckoutFailed,
+  trackCheckoutStarted,
+  trackPaymentFailed,
+  trackPaymentResult,
+  trackSubscriptionCancelFailed,
+  trackSubscriptionCancelled,
+} from "@/lib/payment-analytics";
 import { renderPayphoneButton } from "@/lib/payphone";
 
 const suscripcionNav = accountNav.find(
@@ -244,9 +249,11 @@ function PaymentConfirm({
       { id: Number(payphoneId), clientTransactionId },
       {
         onError: (err) => {
+          trackPaymentFailed(err);
           console.error("[Payphone confirm] Error:", err);
         },
         onSuccess: (data) => {
+          trackPaymentResult(data);
           if (data.status === "cancelled") {
             console.warn("[Payphone confirm] Payment cancelled:", data);
           } else {
@@ -361,13 +368,16 @@ function CurrentPlanView({
         planName: upgradePlan.name,
         frequency: upgradePlan.frequency,
       });
+      trackCheckoutStarted(upgradePlan, "upgrade", {
+        previousPlan: plan,
+        currency: config.currency,
+      });
       setUpgradeConfig({ plan: upgradePlan, config });
     } catch (err) {
-      trackAccountSectionSaveFailed(
-        ANALYTICS_SECTIONS.SUSCRIPCION,
-        err,
-        "/cuenta/suscripcion",
-      );
+      trackCheckoutFailed(upgradePlan, "upgrade", err, {
+        fiscalDataMissing: isFiscalDataRequired(err),
+        previousPlan: plan,
+      });
       if (isFiscalDataRequired(err)) {
         setFiscalMissing(true);
       } else {
@@ -380,16 +390,10 @@ function CurrentPlanView({
     setError(null);
     try {
       await cancelSub.mutateAsync();
-      trackAccountSectionSaveSuccess(ANALYTICS_SECTIONS.SUSCRIPCION, {
-        pagePath: "/cuenta/suscripcion",
-      });
+      trackSubscriptionCancelled(plan);
       setCancelled(true);
     } catch (err) {
-      trackAccountSectionSaveFailed(
-        ANALYTICS_SECTIONS.SUSCRIPCION,
-        err,
-        "/cuenta/suscripcion",
-      );
+      trackSubscriptionCancelFailed(plan, err);
       setError(accountErrorMessage(err));
     }
   }
@@ -409,7 +413,10 @@ function CurrentPlanView({
       <PayphonePayment
         plan={upgradeConfig.plan}
         config={upgradeConfig.config}
-        onCancel={() => setUpgradeConfig(null)}
+        onCancel={() => {
+          trackCheckoutAbandoned(upgradeConfig.plan, "upgrade");
+          setUpgradeConfig(null);
+        }}
       />
     );
   }
@@ -608,16 +615,12 @@ function PlanPicker({ fiscalReady }: { fiscalReady: boolean }) {
         planName: plan.name,
         frequency: plan.frequency,
       });
-      trackAccountSectionSaveSuccess(ANALYTICS_SECTIONS.SUSCRIPCION, {
-        pagePath: "/cuenta/suscripcion",
-      });
+      trackCheckoutStarted(plan, "new", { currency: config.currency });
       setPaymentState({ step: "paying", plan, config });
     } catch (err) {
-      trackAccountSectionSaveFailed(
-        ANALYTICS_SECTIONS.SUSCRIPCION,
-        err,
-        "/cuenta/suscripcion",
-      );
+      trackCheckoutFailed(plan, "new", err, {
+        fiscalDataMissing: isFiscalDataRequired(err),
+      });
       if (isFiscalDataRequired(err)) {
         setFiscalMissing(true);
       } else {
@@ -656,7 +659,10 @@ function PlanPicker({ fiscalReady }: { fiscalReady: boolean }) {
       <PayphonePayment
         plan={paymentState.plan}
         config={paymentState.config}
-        onCancel={() => setPaymentState({ step: "idle" })}
+        onCancel={() => {
+          trackCheckoutAbandoned(paymentState.plan, "new");
+          setPaymentState({ step: "idle" });
+        }}
       />
     );
   }

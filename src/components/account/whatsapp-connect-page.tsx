@@ -18,7 +18,19 @@ import {
 } from "@/components/ui/confirm-dialog";
 import { TextField } from "@/components/ui/text-field";
 import { accountErrorMessage } from "@/lib/account-messages";
-import { ANALYTICS_SECTIONS } from "@/lib/analytics-events";
+import {
+  ANALYTICS_CHANNELS,
+  ANALYTICS_CONNECT_STEPS,
+  ANALYTICS_SECTIONS,
+  type AnalyticsConnectStep,
+} from "@/lib/analytics-events";
+import {
+  trackChannelConnectFailed,
+  trackChannelConnectStarted,
+  trackChannelConnectSucceeded,
+  trackChannelDisconnected,
+  trackChannelDisconnectFailed,
+} from "@/lib/channel-analytics";
 import {
   EmbeddedSignupError,
   isMetaEmbeddedSignupConfigured,
@@ -26,6 +38,8 @@ import {
   preloadMetaEmbeddedSignupSdk,
 } from "@/lib/meta-embedded-signup";
 import type { WhatsAppConnection } from "@/api/types";
+
+const WA = ANALYTICS_CHANNELS.WHATSAPP;
 
 const whatsappNav = {
   label: "WhatsApp",
@@ -89,29 +103,43 @@ export function WhatsAppConnectPage() {
     setPin("");
 
     if (!hasProfile) {
+      trackChannelConnectFailed(
+        WA,
+        ANALYTICS_CONNECT_STEPS.PRECONDITION,
+        "missing_profile",
+      );
       setFormError(
         "Primero completa y guarda los datos del negocio.",
       );
       return;
     }
     if (!metaReady) {
+      trackChannelConnectFailed(
+        WA,
+        ANALYTICS_CONNECT_STEPS.PRECONDITION,
+        "misconfigured",
+      );
       setFormError(
         "Falta configurar Meta Embedded Signup en este entorno.",
       );
       return;
     }
 
+    trackChannelConnectStarted(WA);
     setBusy(true);
+    let step: AnalyticsConnectStep = ANALYTICS_CONNECT_STEPS.META_LOGIN;
     try {
       const { code, session } = await launchWhatsAppEmbeddedSignup();
 
       if (session.coexistence) {
+        step = ANALYTICS_CONNECT_STEPS.API;
         await connect.mutateAsync({
           code,
           wabaId: session.wabaId,
           phoneNumberId: session.phoneNumberId,
           skipRegister: true,
         });
+        trackChannelConnectSucceeded(WA, { whatsappMode: "coexistence" });
         return;
       }
 
@@ -122,6 +150,7 @@ export function WhatsAppConnectPage() {
         phoneNumberId: session.phoneNumberId,
       });
     } catch (error) {
+      trackChannelConnectFailed(WA, step, error);
       setFormError(connectFlowErrorMessage(error));
     } finally {
       setBusy(false);
@@ -133,6 +162,9 @@ export function WhatsAppConnectPage() {
     if (!pendingCloudApi) return;
 
     if (!/^\d{6}$/.test(pin)) {
+      trackChannelConnectFailed(WA, ANALYTICS_CONNECT_STEPS.PIN, "invalid_pin", {
+        whatsappMode: "cloud_api",
+      });
       setFormError(
         "Escribe el PIN de 6 dígitos de verificación en dos pasos de WhatsApp.",
       );
@@ -148,9 +180,13 @@ export function WhatsAppConnectPage() {
         pin,
         skipRegister: false,
       });
+      trackChannelConnectSucceeded(WA, { whatsappMode: "cloud_api" });
       setPendingCloudApi(null);
       setPin("");
     } catch (error) {
+      trackChannelConnectFailed(WA, ANALYTICS_CONNECT_STEPS.PIN, error, {
+        whatsappMode: "cloud_api",
+      });
       setFormError(connectFlowErrorMessage(error));
     } finally {
       setBusy(false);
@@ -162,7 +198,9 @@ export function WhatsAppConnectPage() {
     setBusy(true);
     try {
       await disconnect.mutateAsync();
+      trackChannelDisconnected(WA);
     } catch (error) {
+      trackChannelDisconnectFailed(WA, error);
       setFormError(accountErrorMessage(error));
     } finally {
       setBusy(false);

@@ -31,6 +31,7 @@ import {
   ONBOARDING_SECTIONS,
   areOnboardingDataSectionsReady,
   isOnboardingComplete,
+  markOnboardingCompleteTracked,
   readSkippedSections,
   sectionStatus,
   skipOnboardingSection,
@@ -155,6 +156,7 @@ export function AccountHomePage() {
 
   return (
     <CompletedHome
+      ownerId={ownerId}
       businessName={account.data?.businessName ?? "Tu negocio"}
       businessPhone={account.data?.phone}
       planName={account.data?.plan?.name ?? null}
@@ -457,6 +459,7 @@ function StatusBadge({ status }: { status: OnboardingSectionStatus }) {
 }
 
 function CompletedHome({
+  ownerId,
   businessName,
   businessPhone,
   planName,
@@ -469,6 +472,7 @@ function CompletedHome({
   scheduleMode,
   hoursCount,
 }: {
+  ownerId: string;
   businessName: string;
   businessPhone: string | null | undefined;
   planName: string | null;
@@ -487,10 +491,13 @@ function CompletedHome({
     analytics.capture(ANALYTICS_EVENTS.ACCOUNT_DASHBOARD_VIEW, {
       [ANALYTICS_PROPS.PAGE_PATH]: "/cuenta",
     });
-    analytics.capture(ANALYTICS_EVENTS.ACCOUNT_ONBOARDING_COMPLETE, {
-      [ANALYTICS_PROPS.PAGE_PATH]: "/cuenta",
-    });
-  }, [analytics]);
+    // Once per account in this browser, not on every dashboard visit.
+    if (markOnboardingCompleteTracked(ownerId)) {
+      analytics.capture(ANALYTICS_EVENTS.ACCOUNT_ONBOARDING_COMPLETE, {
+        [ANALYTICS_PROPS.PAGE_PATH]: "/cuenta",
+      });
+    }
+  }, [analytics, ownerId]);
 
   return (
     <div className="flex flex-col gap-6">

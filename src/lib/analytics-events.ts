@@ -99,6 +99,48 @@ export const ANALYTICS_EVENTS = {
 
   /** Simulator request failed or skipped (4xx/5xx). */
   SIMULATOR_REPLY_ERROR: "simulator_reply_error",
+
+  /** User clicked "Cerrar sesión". */
+  LOGOUT: "logout",
+
+  /** Payment was prepared and the Payphone widget is about to show. */
+  CHECKOUT_STARTED: "checkout_started",
+
+  /** Preparing the payment failed (API error or missing fiscal data). */
+  CHECKOUT_FAILED: "checkout_failed",
+
+  /** User backed out of the Payphone widget before paying. */
+  CHECKOUT_ABANDONED: "checkout_abandoned",
+
+  /** Payphone redirect confirmed an approved payment. */
+  PAYMENT_CONFIRMED: "payment_confirmed",
+
+  /** Payphone redirect came back cancelled / declined. */
+  PAYMENT_CANCELLED: "payment_cancelled",
+
+  /** Confirming the Payphone redirect failed (API error). */
+  PAYMENT_FAILED: "payment_failed",
+
+  /** User cancelled their active subscription. */
+  SUBSCRIPTION_CANCELLED: "subscription_cancelled",
+
+  /** Cancelling the subscription failed. */
+  SUBSCRIPTION_CANCEL_FAILED: "subscription_cancel_failed",
+
+  /** User started connecting a messaging channel (Meta popup opened). */
+  CHANNEL_CONNECT_STARTED: "channel_connect_started",
+
+  /** A messaging channel was connected (API accepted it). */
+  CHANNEL_CONNECT_SUCCEEDED: "channel_connect_succeeded",
+
+  /** Connecting a channel failed or was cancelled at some step. */
+  CHANNEL_CONNECT_FAILED: "channel_connect_failed",
+
+  /** User disconnected a messaging channel. */
+  CHANNEL_DISCONNECTED: "channel_disconnected",
+
+  /** Disconnecting a channel failed. */
+  CHANNEL_DISCONNECT_FAILED: "channel_disconnect_failed",
 } as const;
 
 export type AnalyticsEventName =
@@ -146,6 +188,35 @@ export const ANALYTICS_SURFACES = {
 export type AnalyticsSurface =
   (typeof ANALYTICS_SURFACES)[keyof typeof ANALYTICS_SURFACES];
 
+/** Messaging channels a business can connect. */
+export const ANALYTICS_CHANNELS = {
+  WHATSAPP: "whatsapp",
+  INSTAGRAM: "instagram",
+  MESSENGER: "messenger",
+} as const;
+
+export type AnalyticsChannel =
+  (typeof ANALYTICS_CHANNELS)[keyof typeof ANALYTICS_CHANNELS];
+
+/** Step of a channel connect flow where something happened. */
+export const ANALYTICS_CONNECT_STEPS = {
+  /** Meta popup (Embedded Signup / Facebook Login). */
+  META_LOGIN: "meta_login",
+  /** Fetching the user's Facebook pages. */
+  PAGE_LIST: "page_list",
+  /** User picked a page; our API links it. */
+  PAGE_SELECT: "page_select",
+  /** WhatsApp Cloud API number needs the two-step PIN. */
+  PIN: "pin",
+  /** Our API call that stores the connection. */
+  API: "api",
+  /** Blocked before the popup (no business profile / misconfigured). */
+  PRECONDITION: "precondition",
+} as const;
+
+export type AnalyticsConnectStep =
+  (typeof ANALYTICS_CONNECT_STEPS)[keyof typeof ANALYTICS_CONNECT_STEPS];
+
 /** Common property keys — keep payloads lean (no PII / message bodies). */
 export const ANALYTICS_PROPS = {
   PAGE_PATH: "page_path",
@@ -163,4 +234,18 @@ export const ANALYTICS_PROPS = {
   UTM_CONTENT: "utm_content",
   UTM_TERM: "utm_term",
   REFERRER_HOST: "referrer_host",
+  CHANNEL: "channel",
+  STEP: "step",
+  /** WhatsApp only: "coexistence" (existing app number) or "cloud_api". */
+  WHATSAPP_MODE: "whatsapp_mode",
+  PLAN_NAME: "plan_name",
+  PLAN_FREQUENCY: "plan_frequency",
+  PLAN_PRICE: "plan_price",
+  /** "new" (no plan yet) or "upgrade" (from an active plan). */
+  CHECKOUT_TYPE: "checkout_type",
+  PREVIOUS_PLAN_NAME: "previous_plan_name",
+  CURRENCY: "currency",
+  TRANSACTION_ID: "transaction_id",
+  /** True when the failure was the missing-fiscal-data gate. */
+  FISCAL_DATA_MISSING: "fiscal_data_missing",
 } as const;

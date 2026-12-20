@@ -201,3 +201,21 @@ export function areOnboardingDataSectionsReady(
     (id) => sectionStatus(id, presence, skipped) !== "pending",
   );
 }
+
+const COMPLETE_TRACKED_PREFIX = "respondi.analytics.onboarding_complete.";
+
+/**
+ * Returns true the first time it is called for an owner (and records it),
+ * so `account_onboarding_complete` fires once per account per browser.
+ */
+export function markOnboardingCompleteTracked(ownerId: string): boolean {
+  if (!canUseStorage() || !ownerId) return false;
+  try {
+    const key = `${COMPLETE_TRACKED_PREFIX}${ownerId}`;
+    if (window.localStorage.getItem(key)) return false;
+    window.localStorage.setItem(key, new Date().toISOString());
+    return true;
+  } catch {
+    return false;
+  }
+}
