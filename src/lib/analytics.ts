@@ -108,6 +108,24 @@ export function setAnalyticsPersonProperties(properties: AnalyticsProperties) {
   posthog.setPersonProperties(properties);
 }
 
+/** PostHog group type for a Respondi business (one per owner account). */
+export const ANALYTICS_GROUP_BUSINESS = "business";
+
+/**
+ * Attach subsequent events to the business so insights can be broken down
+ * and retention measured per business. Group properties are merged in PostHog.
+ * Requires the Group Analytics add-on in PostHog to show up in the UI.
+ */
+export function setAnalyticsBusinessGroup(
+  businessId: string | null | undefined,
+  properties?: AnalyticsProperties,
+) {
+  if (!canUsePostHog()) return;
+  if (typeof window === "undefined") return;
+  if (!businessId) return;
+  posthog.group(ANALYTICS_GROUP_BUSINESS, businessId, properties);
+}
+
 /** Forget the identified user (call on sign-out). */
 export function resetAnalyticsUser() {
   if (!canUsePostHog()) return;

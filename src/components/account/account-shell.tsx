@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { useSignOut } from "@/api/hooks";
+import { useAccount, useSignOut } from "@/api/hooks";
 import {
   readAuthSession,
   subscribeAuthSession,
@@ -24,6 +24,7 @@ import {
   resetAnalyticsUser,
 } from "@/lib/analytics";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@/lib/analytics-events";
+import { syncBusinessGroup } from "@/lib/business-analytics";
 import { cn } from "@/lib/cn";
 
 function subscribeIsClient(onStoreChange: () => void) {
@@ -61,6 +62,15 @@ export function AccountShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     identifyAnalyticsUser(sessionUser);
   }, [sessionUser]);
+
+  // Group events by business. Re-syncs when the profile changes (e.g. a new
+  // plan after payment), since the account query is refetched then.
+  const account = useAccount({ enabled: Boolean(session) });
+  const ownerId = sessionUser?.cognitoId;
+  const profile = account.data;
+  useEffect(() => {
+    syncBusinessGroup(ownerId, profile);
+  }, [ownerId, profile]);
 
   useEffect(() => {
     if (!menuOpen) return;

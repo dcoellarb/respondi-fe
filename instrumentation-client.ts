@@ -12,8 +12,10 @@ if (canUsePostHog()) {
   posthog.init(token, {
     api_host: host,
     defaults: "2026-08-30",
-    // We send our own page_view with UTM/referrer props.
-    capture_pageview: false,
+    // Standard $pageview on every route change (public + private), which
+    // also feeds PostHog Web Analytics and $initial_utm_* person props.
+    // The custom `page_view` event (public pages) is kept for existing insights.
+    capture_pageview: "history_change",
     capture_pageleave: true,
     capture_exceptions: true,
     debug: false,
