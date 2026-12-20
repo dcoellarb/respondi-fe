@@ -16,12 +16,12 @@ function messagesThisMonth(profile: Profile): number | undefined {
 }
 
 /**
- * Group properties for the business. `name` is the business name (PostHog
- * uses it as the group's label); no contact names, phones or fiscal ids.
+ * Group properties for the business. No business name, contact names,
+ * phones or fiscal ids: the name can identify a sole trader, so it is
+ * deliberately left out (PostHog then labels the group by its id).
  */
 export function businessGroupProperties(profile: Profile): AnalyticsProperties {
   const props: AnalyticsProperties = {
-    name: profile.businessName,
     plan_name: profile.plan?.name ?? null,
     plan_frequency: profile.plan?.frequency ?? null,
     subscription_status: profile.plan ? "active" : "none",
