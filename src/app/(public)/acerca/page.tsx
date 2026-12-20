@@ -42,7 +42,12 @@ export default function AboutPage() {
         >
           Crear mi cuenta
         </ButtonLink>
-        <a href={contactHref} className={buttonClassName("secondary")}>
+        <a
+          href={contactHref}
+          data-analytics-event={ANALYTICS_EVENTS.CONTACT_CLICK}
+          data-analytics-source={ANALYTICS_SOURCES.ABOUT_CONTACT}
+          className={buttonClassName("secondary")}
+        >
           Contactar a Respondi
         </a>
       </div>
@@ -51,6 +56,8 @@ export default function AboutPage() {
         {site.contactEmail ? (
           <a
             href={`mailto:${site.contactEmail}`}
+            data-analytics-event={ANALYTICS_EVENTS.CONTACT_CLICK}
+            data-analytics-source={ANALYTICS_SOURCES.ABOUT_CONTACT}
             className="font-semibold text-brand underline underline-offset-4"
           >
             {site.contactEmail}

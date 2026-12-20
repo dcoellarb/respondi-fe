@@ -8,6 +8,7 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { buildFaq } from "@/content/faq";
 import {
   ANALYTICS_EVENTS,
+  ANALYTICS_MARKETING_SECTIONS,
   ANALYTICS_SOURCES,
 } from "@/lib/analytics-events";
 import { publicMetadata } from "@/lib/metadata";
@@ -110,7 +111,10 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto grid w-full max-w-site items-center gap-6 px-4 py-10 md:grid-cols-2 md:gap-14 md:px-12 md:py-[84px]">
+      <section
+        data-analytics-section={ANALYTICS_MARKETING_SECTIONS.PRIVACY}
+        className="mx-auto grid w-full max-w-site items-center gap-6 px-4 py-10 md:grid-cols-2 md:gap-14 md:px-12 md:py-[84px]"
+      >
         <div className="order-1 flex flex-col gap-4 md:order-2">
           <h2 className="text-display-section text-ink">
             Respondi no guarda tus mensajes en su base de datos
@@ -139,6 +143,7 @@ export default async function HomePage() {
 
       <section
         id="precio"
+        data-analytics-section={ANALYTICS_MARKETING_SECTIONS.PRICING}
         className="scroll-mt-24 bg-brand-hover px-4 py-10 text-center text-white md:px-12 md:py-[68px]"
       >
         <div className="mx-auto flex w-full max-w-site flex-col items-center gap-2.5">
@@ -180,15 +185,20 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="preguntas" className="bg-canvas">
+      <section
+        aria-labelledby="preguntas"
+        data-analytics-section={ANALYTICS_MARKETING_SECTIONS.FAQ}
+        className="bg-canvas"
+      >
         <div className="mx-auto flex w-full max-w-site flex-col gap-4 px-4 py-10 md:px-12 md:py-16">
           <h2 id="preguntas" className="text-display-section text-ink">
             Preguntas frecuentes
           </h2>
           <div className="overflow-hidden rounded-card border border-border bg-surface">
-            {faq.map((item) => (
+            {faq.map((item, index) => (
               <details
                 key={item.question}
+                data-analytics-faq-position={index + 1}
                 className="border-b border-border last:border-b-0"
               >
                 <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 py-3 text-label font-bold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand md:px-6 [&::-webkit-details-marker]:hidden">
@@ -203,7 +213,10 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="bg-mint">
+      <section
+        data-analytics-section={ANALYTICS_MARKETING_SECTIONS.FINAL_CTA}
+        className="bg-mint"
+      >
         <div className="mx-auto flex w-full max-w-site flex-col items-start gap-4 px-4 py-10 md:px-12 md:py-16">
           <h2 className="text-display-section text-ink">
             Que tus canales sigan atendiendo mientras tú haces lo tuyo.

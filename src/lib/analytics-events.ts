@@ -61,6 +61,21 @@ export const ANALYTICS_EVENTS = {
   /** #como-funciona section scrolled into view (once per page load). */
   HOW_IT_WORKS_SECTION_VIEW: "how_it_works_section_view",
 
+  /**
+   * A tagged marketing section (data-analytics-section) scrolled into view,
+   * once per section per page load. `section` says which one.
+   */
+  MARKETING_SECTION_VIEW: "marketing_section_view",
+
+  /** User expanded a FAQ question on a public page. */
+  FAQ_OPEN: "faq_open",
+
+  /** Scroll depth milestone (25/50/75/100) on a public page, once each per page load. */
+  SCROLL_DEPTH: "scroll_depth",
+
+  /** Click on a "Contacto" / contact email link. */
+  CONTACT_CLICK: "contact_click",
+
   /** Private /cuenta home while onboarding checklist is visible. */
   ACCOUNT_ONBOARDING_VIEW: "account_onboarding_view",
 
@@ -157,7 +172,20 @@ export const ANALYTICS_SOURCES = {
   ABOUT_PAGE: "about_page",
   ONBOARDING: "onboarding",
   ACCOUNT_NAV: "account_nav",
+  FOOTER: "footer",
+  ABOUT_CONTACT: "about_contact",
 } as const;
+
+/** Values for data-analytics-section on public pages. */
+export const ANALYTICS_MARKETING_SECTIONS = {
+  PRIVACY: "privacy",
+  PRICING: "pricing",
+  FAQ: "faq",
+  FINAL_CTA: "final_cta",
+} as const;
+
+export type AnalyticsMarketingSection =
+  (typeof ANALYTICS_MARKETING_SECTIONS)[keyof typeof ANALYTICS_MARKETING_SECTIONS];
 
 export type AnalyticsSource =
   (typeof ANALYTICS_SOURCES)[keyof typeof ANALYTICS_SOURCES];
@@ -246,6 +274,14 @@ export const ANALYTICS_PROPS = {
   PREVIOUS_PLAN_NAME: "previous_plan_name",
   CURRENCY: "currency",
   TRANSACTION_ID: "transaction_id",
+  /** Scroll depth milestone in percent (25, 50, 75, 100). */
+  DEPTH_PERCENT: "depth_percent",
+  /** FAQ question text (our own content, not user input). */
+  FAQ_QUESTION: "faq_question",
+  /** 1-based position of the FAQ question. */
+  FAQ_POSITION: "faq_position",
+  /** "mailto" or "page" for contact links. */
+  CONTACT_METHOD: "contact_method",
   /** True when the failure was the missing-fiscal-data gate. */
   FISCAL_DATA_MISSING: "fiscal_data_missing",
 } as const;
