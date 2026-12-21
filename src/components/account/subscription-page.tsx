@@ -572,6 +572,11 @@ function CurrentPlanView({
             final del período que ya pagaste. Después dejará de responder y no
             se harán nuevos cobros. Los pagos realizados no son reembolsables.
           </p>
+          <p className="text-label text-muted">
+            Los cobros los procesa Payphone. Si ya cancelaste desde el enlace
+            de un correo de Payphone, cancela también aquí para que tu cuenta
+            quede al día.
+          </p>
           {error ? (
             <p role="alert" className="form-error text-label font-semibold">
               {error}
