@@ -8,6 +8,7 @@ import { TextLink } from "@/components/marketing/text-link";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ButtonLink } from "@/components/ui/button-link";
 import { buildFaq } from "@/content/faq";
+import { cn } from "@/lib/cn";
 import {
   ANALYTICS_EVENTS,
   ANALYTICS_MARKETING_SECTIONS,
@@ -43,6 +44,45 @@ const steps = [
   },
 ];
 
+/** Hero paragraph, CTA and price: beside the demo on desktop, after it on mobile. */
+function HeroIntro({
+  priceLabel,
+  className,
+}: {
+  priceLabel: string;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex flex-col items-start gap-4 md:gap-5", className)}>
+      <p className="max-w-[50ch] text-lg leading-relaxed text-muted">
+        ¿Te cansa contestar lo mismo todo el día? Tú defines una sola vez tus
+        horarios, precios y ubicación. Respondi atiende al instante las
+        preguntas frecuentes de tus clientes, a cualquier hora, y tú te dedicas
+        a lo importante.
+      </p>
+      <div className="flex w-full flex-wrap items-center gap-3 sm:gap-6">
+        <ButtonLink
+          href="/registro"
+          data-analytics-event={ANALYTICS_EVENTS.SIGNUP_CTA_CLICK}
+          data-analytics-source={ANALYTICS_SOURCES.HOME_HERO}
+          className="min-h-12 gap-3 px-[18px] font-bold"
+        >
+          Crea tu cuenta gratis <span aria-hidden="true">↗</span>
+        </ButtonLink>
+        <Link
+          href="/#como-funciona"
+          data-analytics-event={ANALYTICS_EVENTS.HOW_IT_WORKS_CLICK}
+          data-analytics-source={ANALYTICS_SOURCES.HOME_HERO}
+          className="inline-flex min-h-11 items-center text-label font-bold text-ink underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        >
+          Ver cómo funciona ↓
+        </Link>
+      </div>
+      <p className="text-[15px] font-bold text-ink">{priceLabel}</p>
+    </div>
+  );
+}
+
 export default async function HomePage() {
   const cheapestPrice = await getCheapestMonthlyPrice() ?? site.priceAmount;
   const priceLabel = monthlyPriceLabel(cheapestPrice);
@@ -51,67 +91,41 @@ export default async function HomePage() {
     <>
       <JsonLd data={faqJsonLd(faq)} />
 
-      <section className="mx-auto grid w-full max-w-site items-center gap-4 px-4 pt-4 pb-6 md:grid-cols-[1.1fr_1fr] md:gap-[clamp(24px,5vw,76px)] md:px-12 md:py-16 lg:py-[84px]">
-        {/*
-          Mobile shows: headline → live demo → paragraph + CTA (plus a pinned
-          signup bar). The column uses `contents` on mobile so its two groups
-          and the demo can be reordered; from md up it is the original
-          left column next to the demo, unchanged.
-        */}
+      {/*
+        Mobile: the headline, the channels line and the live demo fill exactly
+        one screen under the sticky header (77px); the paragraph and CTA follow
+        in their own block. While the pinned signup bar is shown, the hero
+        makes room for it so it never covers the demo. From md up this is
+        the original two-column hero, unchanged.
+      */}
+      <section className="mx-auto grid w-full max-w-site items-center gap-4 px-4 pt-4 pb-6 md:grid-cols-[1.1fr_1fr] md:gap-[clamp(24px,5vw,76px)] md:px-12 md:py-16 lg:py-[84px] max-md:flex max-md:h-[calc(100svh-77px)] max-md:min-h-[520px] max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:pt-3 max-md:pb-3 max-md:transition-[padding] max-md:duration-200 max-md:[[data-signup-bar]_&]:pb-[calc(80px+env(safe-area-inset-bottom))]">
         <div className="contents md:flex md:flex-col md:items-start md:gap-5">
-          <div className="order-1 flex flex-col items-start gap-3 md:order-none md:gap-5">
-            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface py-1 pr-3 pl-1 text-[15px] leading-5 font-medium text-ink md:hidden">
-              <ChannelBadges />
-              <span>
-                <strong className="font-bold text-brand">
-                  Respuestas automáticas
-                </strong>{" "}
-                en WhatsApp, Instagram y Facebook
-              </span>
-            </p>
-            <h1 className="text-display text-ink">
+          <div className="flex shrink-0 flex-col items-start gap-3 md:gap-5">
+            <h1 className="text-display text-ink max-md:text-[2.25rem]">
               Menos mensajes,
               <br />
               <span className="text-brand">más tiempo para ti.</span>
             </h1>
+            <div className="my-2 flex w-full flex-col items-center gap-2 rounded-card border border-border bg-surface px-4 py-3 text-center md:hidden [[data-demo-used]_&]:hidden">
+              <ChannelBadges />
+              <p className="text-[17px] leading-6 font-medium text-ink">
+                <strong className="block text-[21px] leading-7 font-bold text-brand">
+                  Respuestas automáticas
+                </strong>
+                en WhatsApp, Instagram y Facebook
+              </p>
+            </div>
             <p className="-mt-2 hidden text-lg font-bold text-ink md:block">
               Respuestas automáticas para tu negocio en WhatsApp, Instagram y
               Facebook.
             </p>
-            <p className="text-body text-muted md:hidden">
-              Así atendería a tus clientes. Pruébalo{" "}
-              <span aria-hidden="true">👇</span>
-            </p>
           </div>
-          <div className="order-3 flex flex-col items-start gap-4 md:order-none md:gap-5">
-            <p className="max-w-[50ch] text-lg leading-relaxed text-muted">
-              ¿Te cansa contestar lo mismo todo el día? Tú defines una sola vez
-              tus horarios, precios y ubicación. Respondi atiende al instante las
-              preguntas frecuentes de tus clientes, a cualquier hora, y tú te
-              dedicas a lo importante.
-            </p>
-            <div className="flex w-full flex-wrap items-center gap-3 sm:gap-6">
-              <ButtonLink
-                href="/registro"
-                data-analytics-event={ANALYTICS_EVENTS.SIGNUP_CTA_CLICK}
-                data-analytics-source={ANALYTICS_SOURCES.HOME_HERO}
-                className="min-h-12 gap-3 px-[18px] font-bold"
-              >
-                Crear mi cuenta <span aria-hidden="true">↗</span>
-              </ButtonLink>
-              <Link
-                href="/#como-funciona"
-                data-analytics-event={ANALYTICS_EVENTS.HOW_IT_WORKS_CLICK}
-                data-analytics-source={ANALYTICS_SOURCES.HOME_HERO}
-                className="inline-flex min-h-11 items-center text-label font-bold text-ink underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-              >
-                Ver cómo funciona ↓
-              </Link>
-            </div>
-            <p className="text-[15px] font-bold text-ink">{priceLabel}</p>
-          </div>
+          <HeroIntro priceLabel={priceLabel} className="hidden md:flex" />
         </div>
-        <HeroShowcase className="order-2 md:order-none" />
+        <HeroShowcase className="max-md:min-h-0 max-md:flex-1" />
+      </section>
+      <section className="px-4 pt-6 pb-10 md:hidden [[data-signup-bar]_&]:pt-0">
+        <HeroIntro priceLabel={priceLabel} />
       </section>
       <MobileSignupBar price={String(cheapestPrice)} />
 
@@ -210,7 +224,7 @@ export default async function HomePage() {
             data-analytics-source={ANALYTICS_SOURCES.HOME_PRICING}
             className="min-h-12 bg-mint px-[18px] font-bold !text-brand-hover hover:bg-surface hover:!text-brand-hover active:bg-surface"
           >
-            Crear mi cuenta <span aria-hidden="true">↗</span>
+            Crea tu cuenta gratis <span aria-hidden="true">↗</span>
           </ButtonLink>
         </div>
       </section>
@@ -257,7 +271,7 @@ export default async function HomePage() {
             data-analytics-source={ANALYTICS_SOURCES.HOME_FOOTER}
             className="min-h-12 gap-3 px-[18px] font-bold"
           >
-            Crear mi cuenta <span aria-hidden="true">↗</span>
+            Crea tu cuenta gratis <span aria-hidden="true">↗</span>
           </ButtonLink>
         </div>
       </section>

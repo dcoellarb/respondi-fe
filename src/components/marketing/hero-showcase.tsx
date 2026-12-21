@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
 export function HeroShowcase({ className }: { className?: string }) {
   return (
     <div
-      className={cn("relative w-full min-w-0", className)}
+      className={cn("relative w-full min-w-0 max-md:flex max-md:flex-col", className)}
       data-analytics-section={ANALYTICS_MARKETING_SECTIONS.DEMO}
     >
       {/* Mobile introduces the demo from the hero text instead. */}
@@ -22,7 +22,8 @@ export function HeroShowcase({ className }: { className?: string }) {
           Eres cliente de un gimnasio. Toca una pregunta y mira la respuesta.
         </p>
       </div>
-      <div className="relative md:py-10">
+      {/* On mobile the demo stretches to the bottom of the first screen. */}
+      <div className="relative max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col md:py-10">
         <Image
           src="/images/respondi/hero-gimnasio.webp"
           alt="Entrenadora conversando con una clienta en un gimnasio"
@@ -32,8 +33,8 @@ export function HeroShowcase({ className }: { className?: string }) {
           sizes="(max-width: 1240px) 40vw, 480px"
           className="absolute inset-y-0 left-0 hidden h-full w-[78%] rounded-media object-cover object-[center_38%] md:block"
         />
-        <div className="relative md:ml-auto md:w-[min(420px,82%)]">
-          <HeroDemo />
+        <div className="relative max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col md:ml-auto md:w-[min(420px,82%)]">
+          <HeroDemo className="max-md:min-h-0 max-md:flex-1" />
         </div>
       </div>
     </div>

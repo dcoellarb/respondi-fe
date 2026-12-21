@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DEMO_USED_EVENT } from "@/components/marketing/hero-demo";
 import { ButtonLink } from "@/components/ui/button-link";
 import {
   ANALYTICS_EVENTS,
@@ -15,7 +16,32 @@ import { cn } from "@/lib/cn";
  * covers them. Hidden from md up (desktop keeps the original hero).
  */
 export function MobileSignupBar({ price }: { price: string }) {
-  const [hidden, setHidden] = useState(false);
+  const [atEnd, setAtEnd] = useState(false);
+  // Waits until the visitor tries the demo or starts scrolling.
+  const [engaged, setEngaged] = useState(false);
+  const hidden = atEnd || !engaged;
+
+  // Lets the mobile hero make room for the bar once it has appeared. It stays
+  // set when the bar steps aside at the end of the page, so nothing jumps.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-signup-bar", engaged);
+    return () => document.documentElement.removeAttribute("data-signup-bar");
+  }, [engaged]);
+
+  useEffect(() => {
+    if (engaged) return;
+    const engage = () => setEngaged(true);
+    const onScroll = () => {
+      if (window.scrollY > 24) engage();
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener(DEMO_USED_EVENT, engage);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener(DEMO_USED_EVENT, engage);
+    };
+  }, [engaged]);
 
   useEffect(() => {
     const targets = [
@@ -32,7 +58,7 @@ export function MobileSignupBar({ price }: { price: string }) {
         if (entry.isIntersecting) visible.add(entry.target);
         else visible.delete(entry.target);
       }
-      setHidden(visible.size > 0);
+      setAtEnd(visible.size > 0);
     });
     targets.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
@@ -60,7 +86,7 @@ export function MobileSignupBar({ price }: { price: string }) {
           data-analytics-source={ANALYTICS_SOURCES.HOME_STICKY}
           className="min-h-12 flex-1 gap-2 font-bold whitespace-nowrap"
         >
-          Crear mi cuenta <span aria-hidden="true">↗</span>
+          Crea tu cuenta gratis <span aria-hidden="true">↗</span>
         </ButtonLink>
       </div>
     </div>

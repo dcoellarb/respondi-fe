@@ -138,10 +138,42 @@
     }
   }
 
+  /* Landing demo: the first question bubble is the main call to action. */
+  @keyframes demo-cta-pulse {
+    0% {
+      box-shadow:
+        0 0 0 0 color-mix(in srgb, var(--color-brand) 45%, transparent),
+        0 4px 12px rgb(18 102 84 / 0.2);
+    }
+    70%,
+    100% {
+      box-shadow:
+        0 0 0 12px color-mix(in srgb, var(--color-brand) 0%, transparent),
+        0 4px 12px rgb(18 102 84 / 0.2);
+    }
+  }
+
+  .demo-cta-pulse {
+    animation: demo-cta-pulse 1.6s ease-out infinite;
+  }
+
+  .demo-cta-label {
+    text-shadow:
+      0 2px 8px rgb(18 102 84 / 0.35),
+      0 1px 0 rgb(255 255 255 / 0.9);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .animate-fade-in-down,
     .animate-fade-in {
       animation: none;
+    }
+
+    .demo-cta-pulse {
+      animation: none;
+      box-shadow:
+        0 0 0 3px color-mix(in srgb, var(--color-brand) 45%, transparent),
+        0 4px 12px rgb(18 102 84 / 0.2);
     }
 
     .simulator-input-nudge {

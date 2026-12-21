@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   useEffect,
   useId,
@@ -19,7 +18,6 @@ import {
   ANALYTICS_EVENTS,
   ANALYTICS_INPUT_METHODS,
   ANALYTICS_PROPS,
-  ANALYTICS_SOURCES,
   ANALYTICS_SURFACES,
   type AnalyticsInputMethod,
 } from "@/lib/analytics-events";
@@ -41,6 +39,12 @@ const QUICK_QUESTIONS = [
 ] as const;
 
 type QuickQuestionKey = (typeof QUICK_QUESTIONS)[number]["key"];
+
+/** Shown alone, inside the chat, until the visitor sends a first message. */
+const FIRST_QUESTION = QUICK_QUESTIONS[0];
+
+/** Fired on the first demo message; the mobile signup bar waits for it. */
+export const DEMO_USED_EVENT = "respondi:demo-used";
 
 type ChatMessage = {
   id: string;
@@ -69,7 +73,12 @@ export function HeroDemo({ className }: { className?: string }) {
   const [usedQuestions, setUsedQuestions] = useState<QuickQuestionKey[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [replies, setReplies] = useState(0);
+
+  // A fresh demo starts with the channels box shown again.
+  useEffect(
+    () => () => document.documentElement.removeAttribute("data-demo-used"),
+    [],
+  );
 
   useEffect(() => {
     analytics.capture(ANALYTICS_EVENTS.SIMULATOR_VIEW, {
@@ -115,6 +124,11 @@ export function HeroDemo({ className }: { className?: string }) {
     ]);
     setPending(true);
     analytics.capture(ANALYTICS_EVENTS.SIMULATOR_MESSAGE_SENT, props);
+    if (startClean) {
+      // The mobile hero hides its channels box so the chat gets the room.
+      document.documentElement.setAttribute("data-demo-used", "");
+      window.dispatchEvent(new Event(DEMO_USED_EVENT));
+    }
 
     try {
       const result = await simulateWhatsAppMessage({
@@ -131,7 +145,6 @@ export function HeroDemo({ className }: { className?: string }) {
           text: result.channelMessage.text.body.trim(),
         },
       ]);
-      setReplies((count) => count + 1);
       analytics.capture(ANALYTICS_EVENTS.SIMULATOR_REPLY_OK, props);
     } catch (err) {
       analytics.capture(ANALYTICS_EVENTS.SIMULATOR_REPLY_ERROR, {
@@ -152,6 +165,9 @@ export function HeroDemo({ className }: { className?: string }) {
     void send(draft, ANALYTICS_INPUT_METHODS.TYPED);
   }
 
+  // The other questions and the text box appear once the first exchange is
+  // over, whether the reply came back or failed.
+  const started = messages.length > 0 && !pending;
   const remainingQuestions = QUICK_QUESTIONS.filter(
     (q) => !usedQuestions.includes(q.key),
   );
@@ -176,7 +192,7 @@ export function HeroDemo({ className }: { className?: string }) {
           </p>
           <p className="truncate text-meta text-muted">
             {/* Phones get no intro above the demo, so say it is an example. */}
-            <span className="md:hidden">Negocio de ejemplo · Gimnasio</span>
+            <span className="md:hidden">Gimnasio de ejemplo</span>
             <span className="hidden md:inline">Gimnasio en Cuenca</span>
           </p>
         </div>
@@ -187,7 +203,7 @@ export function HeroDemo({ className }: { className?: string }) {
 
       <div
         ref={messagesRef}
-        className="relative flex max-h-[16rem] flex-col gap-2 overflow-y-auto bg-canvas px-3 py-3 md:h-[17rem] md:max-h-none"
+        className="relative flex flex-col gap-2 overflow-y-auto bg-canvas px-3 py-3 max-md:min-h-0 max-md:flex-1 md:h-[17rem]"
         role="log"
         aria-live="polite"
         aria-relevant="additions"
@@ -202,6 +218,31 @@ export function HeroDemo({ className }: { className?: string }) {
             que quieras, como si fueras un cliente.
           </span>
         </AgentBubble>
+
+        {messages.length === 0 ? (
+          <div className="flex items-center justify-end gap-1.5 self-end whitespace-nowrap">
+            <span
+              className="demo-cta-label animate-bounce text-[18px] leading-6 font-extrabold text-brand"
+              aria-hidden
+            >
+              Pruébalo 👉
+            </span>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() =>
+                void send(
+                  FIRST_QUESTION.text,
+                  ANALYTICS_INPUT_METHODS.CHIP,
+                  FIRST_QUESTION.key,
+                )
+              }
+              className="demo-cta-pulse rounded-2xl rounded-tr-sm border border-dashed border-brand/50 bg-mint px-3 py-2 text-body font-semibold max-[379px]:text-[15px] text-brand transition-colors hover:bg-brand hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              {FIRST_QUESTION.text}
+            </button>
+          </div>
+        ) : null}
 
         {messages.map((message) =>
           message.role === "customer" ? (
@@ -234,22 +275,10 @@ export function HeroDemo({ className }: { className?: string }) {
         ) : null}
       </div>
 
+      {/* Empty while the first reply is on its way, so it is left out then. */}
+      {messages.length === 0 || started ? (
       <div className="shrink-0 border-t border-border px-3 pb-3 pt-2.5">
-        {replies > 0 && !pending ? (
-          <p className="mb-2.5 animate-fade-in rounded-control bg-mint px-3 py-2 text-meta text-ink">
-            Así respondería a tus clientes, con los datos de tu negocio.{" "}
-            <Link
-              href="/registro"
-              data-analytics-event={ANALYTICS_EVENTS.SIGNUP_CTA_CLICK}
-              data-analytics-source={ANALYTICS_SOURCES.HOME_DEMO}
-              className="font-bold text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            >
-              Crear mi cuenta ↗
-            </Link>
-          </p>
-        ) : null}
-
-        {remainingQuestions.length > 0 ? (
+        {started && remainingQuestions.length > 0 ? (
           <div className="mb-2.5 flex flex-wrap gap-2">
             {remainingQuestions.map((question) => (
               <button
@@ -271,6 +300,7 @@ export function HeroDemo({ className }: { className?: string }) {
           </div>
         ) : null}
 
+        {started ? (
         <form onSubmit={onSubmit} className="flex items-center gap-2">
           <label className="sr-only" htmlFor={inputId}>
             Escribe tu pregunta como cliente
@@ -296,11 +326,15 @@ export function HeroDemo({ className }: { className?: string }) {
             ↑
           </button>
         </form>
-        <p className="mt-2 text-center text-meta text-muted">
-          Respuestas generadas en vivo. Es una simulación: no se envía nada por
-          WhatsApp.
-        </p>
+        ) : null}
+        {messages.length === 0 ? (
+          <p className="text-center text-meta text-muted">
+            Respuestas generadas en vivo. Es una simulación: no se envía nada
+            por WhatsApp.
+          </p>
+        ) : null}
       </div>
+      ) : null}
     </div>
   );
 }
