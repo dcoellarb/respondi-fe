@@ -175,11 +175,15 @@ async function facebookLogin(scope: string): Promise<string> {
 /* ------------------------------------------------------------------ */
 
 /**
- * Facebook Login for Messenger: pages_messaging + pages_show_list.
- * Returns the user access token on success.
+ * Facebook Login for Messenger. pages_messaging reads and answers the page's
+ * conversations; pages_manage_metadata lets the backend subscribe the page to
+ * the app's `messages` webhook during connect (without it Meta never delivers
+ * the page's messages). Returns the user access token on success.
  */
 export function messengerFacebookLogin(): Promise<string> {
-  return facebookLogin("pages_show_list,pages_messaging,business_management");
+  return facebookLogin(
+    "pages_show_list,pages_messaging,pages_manage_metadata,business_management",
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -187,12 +191,14 @@ export function messengerFacebookLogin(): Promise<string> {
 /* ------------------------------------------------------------------ */
 
 /**
- * Facebook Login for Instagram: pages_show_list + instagram_manage_messages.
+ * Facebook Login for Instagram DMs. instagram_basic and pages_read_engagement
+ * read the Instagram account linked to the page; instagram_manage_messages
+ * answers DMs; pages_manage_metadata subscribes the page to webhooks.
  * Returns the user access token on success.
  */
 export function instagramFacebookLogin(): Promise<string> {
   return facebookLogin(
-    "pages_show_list,instagram_manage_messages,business_management",
+    "pages_show_list,pages_read_engagement,pages_manage_metadata,instagram_basic,instagram_manage_messages,business_management",
   );
 }
 
