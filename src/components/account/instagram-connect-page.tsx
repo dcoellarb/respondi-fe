@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   useAccount,
   useConnectInstagram,
@@ -38,10 +38,19 @@ import {
 import type { InstagramConnection } from "@/api/types";
 
 /**
- * Temporarily hide the connect flow while the instagram_manage_messages
+ * Hide the connect flow from the public while the instagram_manage_messages
  * permission is pending approval from Meta. Flip to `false` to re-enable.
+ * Opening this page with `?preview=instagram` shows the flow anyway, for
+ * testers and the App Review screencast.
  */
 const INSTAGRAM_COMING_SOON = true;
+const PREVIEW_PARAM = "instagram";
+
+function isInstagramPreview() {
+  return new URLSearchParams(window.location.search).get("preview") === PREVIEW_PARAM;
+}
+
+const noSubscribe = () => () => {};
 
 const IG = ANALYTICS_CHANNELS.INSTAGRAM;
 
@@ -68,6 +77,8 @@ function connectFlowErrorMessage(error: unknown) {
     switch (error.code) {
       case "IG_NOT_FOUND":
         return "Esta página no tiene una cuenta de Instagram Business vinculada. Vincúlala desde la configuración de la página de Facebook → Instagram.";
+      case "SUBSCRIBE_FAILED":
+        return "No pudimos activar la recepción de mensajes para esta página. Vuelve a conectar y acepta todos los permisos que pide Facebook.";
       case "INSTAGRAM_IN_USE":
         return "Esta cuenta de Instagram ya está conectada a otra cuenta de Respondi.";
       case "INSTAGRAM_GRAPH_ERROR":
@@ -96,13 +107,15 @@ export function InstagramConnectPage() {
 
   const metaReady = isFacebookLoginConfigured();
   const [sdkReady, setSdkReady] = useState(false);
+  const preview = useSyncExternalStore(noSubscribe, isInstagramPreview, () => false);
+  const comingSoon = INSTAGRAM_COMING_SOON && !preview;
 
   useEffect(() => {
-    if (INSTAGRAM_COMING_SOON) return;
+    if (comingSoon) return;
     preloadFacebookSdk()
       .then(() => setSdkReady(true))
       .catch(() => {});
-  }, []);
+  }, [comingSoon]);
 
   const connected =
     instagram.data?.connected === true ? instagram.data : null;
@@ -280,7 +293,7 @@ export function InstagramConnectPage() {
             setFormError(null);
           }}
         />
-      ) : INSTAGRAM_COMING_SOON ? (
+      ) : comingSoon ? (
         <ComingSoonPanel />
       ) : (
         <DisconnectedPanel
