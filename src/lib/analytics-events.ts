@@ -164,6 +164,8 @@ export type AnalyticsEventName =
 /** Where a signup CTA / how-it-works link was clicked (data-analytics-source). */
 export const ANALYTICS_SOURCES = {
   HOME_HERO: "home_hero",
+  /** CTA shown inside the landing demo chat after the first reply. */
+  HOME_DEMO: "home_demo",
   HOME_PRICING: "home_pricing",
   HOME_FOOTER: "home_footer",
   HEADER_DESKTOP: "header_desktop",
@@ -178,6 +180,8 @@ export const ANALYTICS_SOURCES = {
 
 /** Values for data-analytics-section on public pages. */
 export const ANALYTICS_MARKETING_SECTIONS = {
+  /** Landing hero demo chat. */
+  DEMO: "demo",
   PRIVACY: "privacy",
   PRICING: "pricing",
   FAQ: "faq",
@@ -216,6 +220,17 @@ export const ANALYTICS_SURFACES = {
 export type AnalyticsSurface =
   (typeof ANALYTICS_SURFACES)[keyof typeof ANALYTICS_SURFACES];
 
+/** How a simulator message was sent (public demo). */
+export const ANALYTICS_INPUT_METHODS = {
+  /** Tapped one of the predefined questions. */
+  CHIP: "chip",
+  /** Typed their own question. */
+  TYPED: "typed",
+} as const;
+
+export type AnalyticsInputMethod =
+  (typeof ANALYTICS_INPUT_METHODS)[keyof typeof ANALYTICS_INPUT_METHODS];
+
 /** Messaging channels a business can connect. */
 export const ANALYTICS_CHANNELS = {
   WHATSAPP: "whatsapp",
@@ -253,6 +268,12 @@ export const ANALYTICS_PROPS = {
   SECTION: "section",
   ITEM_COUNT: "item_count",
   START_CLEAN: "start_clean",
+  /** Simulator: "chip" (predefined question) or "typed". */
+  INPUT_METHOD: "input_method",
+  /** Simulator: which predefined question (horarios / precios / ubicacion). Never message text. */
+  QUESTION_KEY: "question_key",
+  /** Simulator: 1-based customer message number in this chat. */
+  TURN: "turn",
   SUCCESS: "success",
   ERROR_CODE: "error_code",
   STATUS: "status",

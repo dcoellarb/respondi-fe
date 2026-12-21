@@ -56,11 +56,15 @@ export default async function HomePage() {
             <br />
             <span className="text-brand">más tiempo para ti.</span>
           </h1>
+          <p className="-mt-1 text-lg font-bold text-ink md:-mt-2">
+            Respuestas automáticas para tu negocio en WhatsApp, Instagram y
+            Facebook.
+          </p>
           <p className="max-w-[50ch] text-lg leading-relaxed text-muted">
-            Respondi responde automáticamente las preguntas frecuentes de tus
-            clientes por WhatsApp, Messenger e Instagram. Tú defines qué decir
-            sobre horarios, precios y ubicación. Respondi se encarga de
-            repetirlo por ti.
+            ¿Te cansa contestar lo mismo todo el día? Tú defines una sola vez
+            tus horarios, precios y ubicación. Respondi atiende al instante las
+            preguntas frecuentes de tus clientes, a cualquier hora, y tú te
+            dedicas a lo importante.
           </p>
           <div className="flex w-full flex-wrap items-center gap-3 sm:gap-6">
             <ButtonLink
