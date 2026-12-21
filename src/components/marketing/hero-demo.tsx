@@ -185,14 +185,20 @@ export function HeroDemo({ className }: { className?: string }) {
 
       <div
         ref={messagesRef}
-        className="relative flex h-[16rem] flex-col gap-2 overflow-y-auto bg-canvas px-3 py-3 md:h-[17rem]"
+        className="relative flex max-h-[16rem] flex-col gap-2 overflow-y-auto bg-canvas px-3 py-3 md:h-[17rem] md:max-h-none"
         role="log"
         aria-live="polite"
         aria-relevant="additions"
       >
         <AgentBubble>
-          ¡Hola! 👋 Soy el asistente de {DEMO_BUSINESS_NAME}. Pregúntame lo
-          que quieras, como si fueras un cliente.
+          {/* Short on phones so the questions fit above the signup bar. */}
+          <span className="md:hidden">
+            ¡Hola! 👋 ¿En qué te ayudo?
+          </span>
+          <span className="hidden md:inline">
+            ¡Hola! 👋 Soy el asistente de {DEMO_BUSINESS_NAME}. Pregúntame lo
+            que quieras, como si fueras un cliente.
+          </span>
         </AgentBubble>
 
         {messages.map((message) =>

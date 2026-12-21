@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { Logo } from "@/components/brand/logo";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -21,6 +22,9 @@ const sectionLinks = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  // On the home page, phones get a pinned signup bar at the bottom, so the
+  // header offers "Entrar" there instead of a second "Crear mi cuenta".
+  const isHome = usePathname() === "/";
   const panelId = useId();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
@@ -98,11 +102,22 @@ export function SiteHeader() {
             href="/registro"
             data-analytics-event={ANALYTICS_EVENTS.SIGNUP_CTA_CLICK}
             data-analytics-source={ANALYTICS_SOURCES.HEADER_MOBILE}
-            className="min-h-11 px-3 font-bold sm:min-h-12 sm:px-[18px]"
+            className={cn(
+              "min-h-11 px-3 font-bold sm:min-h-12 sm:px-[18px]",
+              isHome && "max-md:hidden",
+            )}
             onClick={() => setOpen(false)}
           >
             Crear mi cuenta
           </ButtonLink>
+          {isHome ? (
+            <Link
+              href="/iniciar-sesion"
+              className="inline-flex min-h-11 items-center rounded-control px-2 text-label font-bold text-ink hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:hidden"
+            >
+              Entrar
+            </Link>
+          ) : null}
           <button
             ref={menuButtonRef}
             type="button"

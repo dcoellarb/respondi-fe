@@ -1,18 +1,20 @@
 import Image from "next/image";
 import { HeroDemo } from "@/components/marketing/hero-demo";
 import { ANALYTICS_MARKETING_SECTIONS } from "@/lib/analytics-events";
+import { cn } from "@/lib/cn";
 
 /**
  * Landing hero demo. Mobile: title + compact chat. Desktop: the chat card
  * overlays the gym photo. A single HeroDemo instance renders on every size.
  */
-export function HeroShowcase() {
+export function HeroShowcase({ className }: { className?: string }) {
   return (
     <div
-      className="relative w-full min-w-0"
+      className={cn("relative w-full min-w-0", className)}
       data-analytics-section={ANALYTICS_MARKETING_SECTIONS.DEMO}
     >
-      <div className="mb-4 text-center md:mb-6">
+      {/* Mobile introduces the demo from the hero text instead. */}
+      <div className="mb-6 hidden text-center md:block">
         <p className="text-[clamp(1.5rem,6vw,2.375rem)] font-extrabold leading-[1.05] tracking-[-0.05em] text-ink md:text-[clamp(1.625rem,2.8vw,2.375rem)]">
           Pruébalo ahora
         </p>

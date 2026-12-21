@@ -4,7 +4,7 @@ import { PublicAnalytics } from "@/components/marketing/public-analytics";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { JsonLd } from "@/components/seo/json-ld";
-import { site } from "@/lib/site";
+import { monthlyPriceLabel, site } from "@/lib/site";
 import { siteJsonLd } from "@/lib/structured-data";
 
 /**
@@ -19,7 +19,7 @@ export default async function PublicLayout({
   children: ReactNode;
 }) {
   const cheapestPrice = await getCheapestMonthlyPrice() ?? site.priceAmount;
-  const priceLabel = `Desde USD ${cheapestPrice} al mes`;
+  const priceLabel = monthlyPriceLabel(cheapestPrice);
   return (
     <>
       <JsonLd data={siteJsonLd(cheapestPrice, priceLabel)} />

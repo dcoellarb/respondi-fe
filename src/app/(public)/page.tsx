@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getCheapestMonthlyPrice } from "@/api/plans";
+import { ChannelBadges } from "@/components/marketing/channel-badges";
 import { HeroShowcase } from "@/components/marketing/hero-showcase";
+import { MobileSignupBar } from "@/components/marketing/mobile-signup-bar";
 import { TextLink } from "@/components/marketing/text-link";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -12,7 +14,7 @@ import {
   ANALYTICS_SOURCES,
 } from "@/lib/analytics-events";
 import { publicMetadata } from "@/lib/metadata";
-import { site } from "@/lib/site";
+import { monthlyPriceLabel, site } from "@/lib/site";
 import { faqJsonLd } from "@/lib/structured-data";
 
 export const metadata = publicMetadata({
@@ -43,51 +45,70 @@ const steps = [
 
 export default async function HomePage() {
   const cheapestPrice = await getCheapestMonthlyPrice() ?? site.priceAmount;
-  const priceLabel = `Desde USD ${cheapestPrice} al mes`;
+  const priceLabel = monthlyPriceLabel(cheapestPrice);
   const faq = buildFaq(priceLabel);
   return (
     <>
       <JsonLd data={faqJsonLd(faq)} />
 
-      <section className="mx-auto grid w-full max-w-site items-center gap-6 px-4 py-6 md:grid-cols-[1.1fr_1fr] md:gap-[clamp(24px,5vw,76px)] md:px-12 md:py-16 lg:py-[84px]">
-        <div className="flex flex-col items-start gap-4 md:gap-5">
-          <h1 className="text-display text-ink">
-            Menos mensajes,
-            <br />
-            <span className="text-brand">más tiempo para ti.</span>
-          </h1>
-          <p className="-mt-1 text-lg font-bold text-ink md:-mt-2">
-            Respuestas automáticas para tu negocio en WhatsApp, Instagram y
-            Facebook.
-          </p>
-          <p className="max-w-[50ch] text-lg leading-relaxed text-muted">
-            ¿Te cansa contestar lo mismo todo el día? Tú defines una sola vez
-            tus horarios, precios y ubicación. Respondi atiende al instante las
-            preguntas frecuentes de tus clientes, a cualquier hora, y tú te
-            dedicas a lo importante.
-          </p>
-          <div className="flex w-full flex-wrap items-center gap-3 sm:gap-6">
-            <ButtonLink
-              href="/registro"
-              data-analytics-event={ANALYTICS_EVENTS.SIGNUP_CTA_CLICK}
-              data-analytics-source={ANALYTICS_SOURCES.HOME_HERO}
-              className="min-h-12 gap-3 px-[18px] font-bold"
-            >
-              Crear mi cuenta <span aria-hidden="true">↗</span>
-            </ButtonLink>
-            <Link
-              href="/#como-funciona"
-              data-analytics-event={ANALYTICS_EVENTS.HOW_IT_WORKS_CLICK}
-              data-analytics-source={ANALYTICS_SOURCES.HOME_HERO}
-              className="inline-flex min-h-11 items-center text-label font-bold text-ink underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            >
-              Ver cómo funciona ↓
-            </Link>
+      <section className="mx-auto grid w-full max-w-site items-center gap-4 px-4 pt-4 pb-6 md:grid-cols-[1.1fr_1fr] md:gap-[clamp(24px,5vw,76px)] md:px-12 md:py-16 lg:py-[84px]">
+        {/*
+          Mobile shows: headline → live demo → paragraph + CTA (plus a pinned
+          signup bar). The column uses `contents` on mobile so its two groups
+          and the demo can be reordered; from md up it is the original
+          left column next to the demo, unchanged.
+        */}
+        <div className="contents md:flex md:flex-col md:items-start md:gap-5">
+          <div className="order-1 flex flex-col items-start gap-3 md:order-none md:gap-5">
+            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface py-1 pr-3 pl-1 text-meta text-ink md:hidden">
+              <ChannelBadges />
+              Respuestas automáticas en WhatsApp, Instagram y Facebook
+            </p>
+            <h1 className="text-display text-ink">
+              Menos mensajes,
+              <br />
+              <span className="text-brand">más tiempo para ti.</span>
+            </h1>
+            <p className="-mt-2 hidden text-lg font-bold text-ink md:block">
+              Respuestas automáticas para tu negocio en WhatsApp, Instagram y
+              Facebook.
+            </p>
+            <p className="text-body text-muted md:hidden">
+              Pruébalo: toca una pregunta de cliente{" "}
+              <span aria-hidden="true">👇</span>
+            </p>
           </div>
-          <p className="text-[15px] font-bold text-ink">{priceLabel}</p>
+          <div className="order-3 flex flex-col items-start gap-4 md:order-none md:gap-5">
+            <p className="max-w-[50ch] text-lg leading-relaxed text-muted">
+              ¿Te cansa contestar lo mismo todo el día? Tú defines una sola vez
+              tus horarios, precios y ubicación. Respondi atiende al instante las
+              preguntas frecuentes de tus clientes, a cualquier hora, y tú te
+              dedicas a lo importante.
+            </p>
+            <div className="flex w-full flex-wrap items-center gap-3 sm:gap-6">
+              <ButtonLink
+                href="/registro"
+                data-analytics-event={ANALYTICS_EVENTS.SIGNUP_CTA_CLICK}
+                data-analytics-source={ANALYTICS_SOURCES.HOME_HERO}
+                className="min-h-12 gap-3 px-[18px] font-bold"
+              >
+                Crear mi cuenta <span aria-hidden="true">↗</span>
+              </ButtonLink>
+              <Link
+                href="/#como-funciona"
+                data-analytics-event={ANALYTICS_EVENTS.HOW_IT_WORKS_CLICK}
+                data-analytics-source={ANALYTICS_SOURCES.HOME_HERO}
+                className="inline-flex min-h-11 items-center text-label font-bold text-ink underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                Ver cómo funciona ↓
+              </Link>
+            </div>
+            <p className="text-[15px] font-bold text-ink">{priceLabel}</p>
+          </div>
         </div>
-        <HeroShowcase />
+        <HeroShowcase className="order-2 md:order-none" />
       </section>
+      <MobileSignupBar price={String(cheapestPrice)} />
 
       <section
         id="como-funciona"
@@ -157,7 +178,7 @@ export default async function HomePage() {
             <strong className="text-[52px] font-extrabold leading-none tracking-tight">
               USD {cheapestPrice}
             </strong>{" "}
-            al mes
+            + IVA al mes
           </p>
           <div className="mb-4 flex items-center justify-center gap-5">
             {/* WhatsApp */}

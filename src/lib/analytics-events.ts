@@ -166,6 +166,8 @@ export const ANALYTICS_SOURCES = {
   HOME_HERO: "home_hero",
   /** CTA shown inside the landing demo chat after the first reply. */
   HOME_DEMO: "home_demo",
+  /** Mobile signup bar pinned to the bottom of the home page. */
+  HOME_STICKY: "home_sticky",
   HOME_PRICING: "home_pricing",
   HOME_FOOTER: "home_footer",
   HEADER_DESKTOP: "header_desktop",

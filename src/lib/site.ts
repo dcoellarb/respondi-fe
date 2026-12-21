@@ -12,7 +12,7 @@ export const site = {
     "Automatiza las preguntas frecuentes de tus clientes por WhatsApp, Messenger e Instagram y recupera tiempo para tu negocio con Respondi",
   locale: "es-EC",
   url: siteUrl,
-  priceLabel: "Desde USD 9.99 al mes",
+  priceLabel: "Desde USD 9.99 + IVA al mes",
   priceAmount: "9.99",
   priceCurrency: "USD",
   contactEmail:
@@ -26,6 +26,11 @@ export const site = {
   termsVersion: "1.0",
   termsEffectiveDate: "23 de noviembre de 2026",
 } as const;
+
+/** Public price line, e.g. "Desde USD 9.99 + IVA al mes". */
+export function monthlyPriceLabel(amount: string | number) {
+  return `Desde USD ${amount} + IVA al mes`;
+}
 
 export function absoluteUrl(path: string) {
   return new URL(path, site.url).toString();
