@@ -66,7 +66,7 @@ export default function PrivacyPage() {
       />
       <h1 className="text-page-title">Política de privacidad</h1>
       <p className="text-meta text-muted">
-        Vigencia: {site.termsEffectiveDate} · Versión: {site.termsVersion}.
+        Vigencia: {site.privacyEffectiveDate} · Versión: {site.privacyVersion}.
       </p>
 
       <section className="flex flex-col gap-3">

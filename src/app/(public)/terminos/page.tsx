@@ -42,15 +42,43 @@ export default function TermsPage() {
       <section className="flex flex-col gap-3">
         <h2 className="text-section">Qué incluye Respondi</h2>
         <p className="text-body text-ink">
-          Respondi automatiza respuestas en español a consultas frecuentes
-          recibidas por WhatsApp, Messenger e Instagram, usando la información
-          que el negocio configura. Para activarlo debes vincular una cuenta
-          compatible y mantener las autorizaciones correspondientes. La entrega
-          de mensajes y algunas funciones dependen de cada plataforma y de la
-          disponibilidad de sus servicios. Las respuestas automáticas pueden
-          contener errores.
-          Revisa y actualiza la información de tu negocio y atiende las
-          consultas que requieran intervención humana.
+          Respondi automatiza respuestas a consultas frecuentes recibidas por
+          WhatsApp, Messenger e Instagram, usando la información que el negocio
+          configura. Por defecto responde en el idioma en que escribe el
+          cliente; también puedes elegir que responda siempre en español o en
+          inglés. Para activarlo debes vincular una cuenta compatible y
+          mantener las autorizaciones correspondientes. Las respuestas
+          automáticas pueden contener errores: atiende tú las consultas que
+          requieran intervención humana. Si respondes manualmente una
+          conversación, Respondi pausa sus respuestas automáticas en esa
+          conversación durante 6 horas.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-section">Información de tu negocio</h2>
+        <p className="text-body text-ink">
+          La información que ingresas (horarios, precios, productos,
+          direcciones y preguntas frecuentes) es responsabilidad exclusiva del
+          negocio, incluida su veracidad, exactitud y actualización. Respondi
+          responde con base en esa información y no es responsable de errores,
+          precios o compromisos que resulten de datos incompletos, incorrectos
+          o desactualizados.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-section">
+          Conexión con WhatsApp, Messenger e Instagram
+        </h2>
+        <p className="text-body text-ink">
+          Respondi no garantiza la conexión ni la disponibilidad continua de
+          WhatsApp, Messenger o Instagram. Cada plataforma tiene sus propios
+          requisitos, verificaciones, límites y políticas, y puede rechazar,
+          limitar, suspender o desconectar una cuenta o un número. Los
+          problemas que vengan de la configuración de tu cuenta en esas
+          plataformas o de sus decisiones no son responsabilidad de Respondi ni
+          dan derecho a reembolso.
         </p>
       </section>
 
@@ -71,10 +99,10 @@ export default function TermsPage() {
       <section className="flex flex-col gap-3">
         <h2 className="text-section">Suscripción, cobros y cancelación</h2>
         <p className="text-body text-ink">
-          El precio de lanzamiento es desde USD {site.priceAmount} mensuales. El
-          precio total, con los impuestos aplicables, se muestra antes de pagar.
-          La suscripción
-          se renueva de forma automática cada mes hasta que la canceles. El
+          El precio de lanzamiento es desde USD {site.priceAmount} + IVA al
+          mes. El precio total, con los impuestos aplicables, se muestra antes
+          de pagar. La suscripción se renueva de forma automática en cada
+          período (mensual o anual, según el plan) hasta que la canceles. El
           primer cobro se realiza al confirmar la contratación del plan. Los
           medios de pago y la facturación disponibles se muestran en el
           proceso de suscripción. El plan incluye las respuestas automáticas
@@ -82,18 +110,26 @@ export default function TermsPage() {
           sobre tu negocio.
         </p>
         <p className="text-body text-ink">
-          Puedes cancelar desde tu cuenta de Respondi o escribiendo a{" "}
+          Cada plan incluye un número máximo de respuestas automáticas por mes
+          calendario. Al alcanzarlo, Respondi deja de responder hasta el inicio
+          del mes siguiente o hasta que mejores tu plan. Las respuestas no
+          usadas no se acumulan. Podemos cambiar los precios avisándote con al
+          menos 30 días de anticipación; el nuevo precio se aplica desde la
+          siguiente renovación.
+        </p>
+        <p className="text-body text-ink">
+          Puedes cancelar tu suscripción en cualquier momento desde la pantalla
+          Suscripción de tu cuenta, o escribiendo a{" "}
           <a
             href={`mailto:${site.contactEmail}`}
             className="font-semibold text-brand underline underline-offset-4"
           >
             {site.contactEmail}
           </a>
-          . La cancelación surte efecto al final del período ya pagado. Hasta
-          esa fecha mantienes el acceso. Los cargos pendientes deben
-          liquidarse. Las devoluciones y reclamos se atienden caso por caso
-          conforme a la ley. Se respetan los derechos que corresponden por
-          ley.
+          . Al cancelar no se realizan nuevos cobros, y mantienes el servicio
+          hasta el final del período ya pagado. Los pagos realizados no son
+          reembolsables, salvo cuando la ley disponga lo contrario. Se
+          respetan los derechos que correspondan por ley.
         </p>
       </section>
 
@@ -162,6 +198,18 @@ export default function TermsPage() {
           Respondi y el negocio. El negocio debe contar con una base legítima
           para tratar los datos de sus clientes y facilitarles la información
           aplicable.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-section">Disponibilidad y responsabilidad</h2>
+        <p className="text-body text-ink">
+          Respondi se ofrece tal como está y puede tener interrupciones,
+          mantenimientos o fallas, sin garantía de funcionamiento continuo. En
+          la medida que permita la ley, Respondi no responde por daños
+          indirectos, como ventas o clientes perdidos, y su responsabilidad
+          total se limita a lo que hayas pagado por el servicio en el último
+          mes.
         </p>
       </section>
 

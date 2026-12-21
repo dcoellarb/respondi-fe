@@ -181,4 +181,6 @@ export type PaymentConfirmResponse = {
 export type PaymentCancelResponse = {
   status: "cancelled";
   message: string;
+  /** When the plan stops working (end of the paid period). */
+  endsAt: string;
 };

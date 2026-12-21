@@ -18,7 +18,7 @@ export function buildFaq(priceLabel?: string): FaqItem[] {
     {
       question: "¿En qué idioma funciona?",
       answer:
-        "Por ahora, la plataforma y las respuestas automáticas están disponibles en español.",
+        "La plataforma está en español. Por defecto, Respondi responde en el idioma en que escribe tu cliente, y desde Datos del negocio puedes elegir que responda siempre en español o en inglés.",
     },
     {
       question: "¿Cuánto cuesta?",

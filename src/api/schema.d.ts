@@ -238,9 +238,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Cancel the active subscription
-         * @description Cancels the user's active subscription plan. In the future this will
-         *     also cancel the subscription on Payphone's side.
+         * Cancel the active subscription at the end of the paid period
+         * @description Schedules the plan to end when the current paid period ends. The plan
+         *     keeps working until then (`endsAt`), and afterwards the account has no
+         *     plan. Cancelling again returns the same `endsAt`. The period is counted
+         *     from the latest approved plan payment, because Payphone renews on the
+         *     same day each month or year. Payphone's own subscription is not
+         *     cancelled here yet.
          */
         post: operations["cancelSubscription"];
         delete?: never;
@@ -685,6 +689,16 @@ export interface components {
              * @enum {string}
              */
             replyLanguage: "auto" | "es" | "en";
+            /**
+             * Format: date-time
+             * @description When the owner cancelled the plan. The plan keeps working until planEndsAt.
+             */
+            readonly planCancelledAt?: string | null;
+            /**
+             * Format: date-time
+             * @description End of the paid period of a cancelled plan. Null while the plan renews.
+             */
+            readonly planEndsAt?: string | null;
         };
         /** @description Email and account id are not accepted. When scheduleMode is business, hours is required. When it is per_address, hours must be omitted or empty. */
         ProfileWrite: {
@@ -1776,12 +1790,25 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Subscription cancelled */
+            /** @description Subscription cancelled at the end of the period */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            status: "cancelled";
+                            message: string;
+                            /**
+                             * Format: date-time
+                             * @description When the plan stops working.
+                             */
+                            endsAt: string;
+                        };
+                    };
+                };
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];

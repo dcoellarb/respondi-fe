@@ -214,7 +214,11 @@ export function SubscriptionPage() {
       </SectionHeader>
 
       {currentPlan ? (
-        <CurrentPlanView plan={currentPlan} fiscalReady={fiscalReady} />
+        <CurrentPlanView
+          plan={currentPlan}
+          fiscalReady={fiscalReady}
+          endsAt={account.data?.planEndsAt ?? null}
+        />
       ) : (
         <PlanPicker fiscalReady={fiscalReady} />
       )}
@@ -328,12 +332,22 @@ function PaymentConfirm({
    Active subscription view
    ================================================================ */
 
+/** "17 de enero de 2027" */
+function formatPlanEnd(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("es-EC", { dateStyle: "long" }).format(date);
+}
+
 function CurrentPlanView({
   plan,
   fiscalReady,
+  endsAt,
 }: {
   plan: Plan;
   fiscalReady: boolean;
+  /** Set when the plan was cancelled: it keeps working until this date. */
+  endsAt: string | null;
 }) {
   const plansQuery = usePlans();
   const cancelSub = useCancelSubscription();
@@ -342,7 +356,9 @@ function CurrentPlanView({
   const [error, setError] = useState<string | null>(null);
   const [upgradeError, setUpgradeError] = useState<string | null>(null);
   const [fiscalMissing, setFiscalMissing] = useState(false);
-  const [cancelled, setCancelled] = useState(false);
+  /** End date from the cancel response, shown before the profile refetches. */
+  const [cancelledEndsAt, setCancelledEndsAt] = useState<string | null>(null);
+  const planEndsAt = endsAt ?? cancelledEndsAt;
   const [upgradeConfig, setUpgradeConfig] = useState<{
     plan: Plan;
     config: PaymentPrepareResponse;
@@ -389,22 +405,13 @@ function CurrentPlanView({
   async function handleCancel() {
     setError(null);
     try {
-      await cancelSub.mutateAsync();
+      const result = await cancelSub.mutateAsync();
       trackSubscriptionCancelled(plan);
-      setCancelled(true);
+      setCancelledEndsAt(result.endsAt);
     } catch (err) {
       trackSubscriptionCancelFailed(plan, err);
       setError(accountErrorMessage(err));
     }
-  }
-
-  if (cancelled) {
-    return (
-      <Callout>
-        Tu suscripción ha sido cancelada. Puedes elegir un nuevo plan en
-        cualquier momento.
-      </Callout>
-    );
   }
 
   // Show Payphone widget for upgrade
@@ -425,9 +432,22 @@ function CurrentPlanView({
 
   return (
     <div className="flex flex-col gap-5">
+      {planEndsAt ? (
+        <Callout>
+          Cancelaste tu suscripción. Respondi seguirá respondiendo a tus
+          clientes hasta el{" "}
+          <strong className="font-semibold">{formatPlanEnd(planEndsAt)}</strong>
+          . Después dejará de responder y no se harán nuevos cobros.
+        </Callout>
+      ) : null}
+
       {/* Current plan */}
       <div className="rounded-control border border-brand/30 bg-mint/40 p-5">
-        <p className="text-meta font-semibold text-brand">Plan actual</p>
+        <p className="text-meta font-semibold text-brand">
+          {planEndsAt
+            ? `Plan actual · activo hasta el ${formatPlanEnd(planEndsAt)}`
+            : "Plan actual"}
+        </p>
         <p className="mt-1 text-section font-bold text-ink">{plan.name}</p>
         <p className="text-body text-muted">{plan.subtitle}</p>
         <p className="mt-3">
@@ -532,7 +552,8 @@ function CurrentPlanView({
         </div>
       ) : null}
 
-      {/* Cancel subscription */}
+      {/* Cancel subscription (hidden once it is cancelled) */}
+      {planEndsAt ? null : (
       <details className="group/adv rounded-control border border-border bg-surface">
         <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 select-none [&::-webkit-details-marker]:hidden">
           <span
@@ -547,8 +568,9 @@ function CurrentPlanView({
         </summary>
         <div className="flex flex-col gap-3 border-t border-border px-4 py-4">
           <p className="text-body text-muted">
-            Si cancelas tu suscripción, el agente dejará de responder mensajes
-            de tus clientes.
+            Si cancelas, Respondi seguirá respondiendo a tus clientes hasta el
+            final del período que ya pagaste. Después dejará de responder y no
+            se harán nuevos cobros. Los pagos realizados no son reembolsables.
           </p>
           {error ? (
             <p role="alert" className="form-error text-label font-semibold">
@@ -568,7 +590,7 @@ function CurrentPlanView({
           <ConfirmDialog
             open={confirmCancel.isOpen}
             title="¿Cancelar suscripción?"
-            description="Perderás el acceso a las funciones de tu plan actual. Puedes suscribirte de nuevo en cualquier momento."
+            description="Tu plan seguirá activo hasta el final del período que ya pagaste. Después, Respondi dejará de responder a tus clientes. Los pagos realizados no son reembolsables."
             confirmLabel="Sí, cancelar suscripción"
             busy={cancelSub.isPending}
             onConfirm={async () => {
@@ -579,6 +601,7 @@ function CurrentPlanView({
           />
         </div>
       </details>
+      )}
     </div>
   );
 }
