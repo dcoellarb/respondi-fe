@@ -60,9 +60,14 @@ export default async function HomePage() {
         */}
         <div className="contents md:flex md:flex-col md:items-start md:gap-5">
           <div className="order-1 flex flex-col items-start gap-3 md:order-none md:gap-5">
-            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface py-1 pr-3 pl-1 text-meta text-ink md:hidden">
+            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface py-1 pr-3 pl-1 text-[15px] leading-5 font-medium text-ink md:hidden">
               <ChannelBadges />
-              Respuestas automáticas en WhatsApp, Instagram y Facebook
+              <span>
+                <strong className="font-bold text-brand">
+                  Respuestas automáticas
+                </strong>{" "}
+                en WhatsApp, Instagram y Facebook
+              </span>
             </p>
             <h1 className="text-display text-ink">
               Menos mensajes,
@@ -74,7 +79,7 @@ export default async function HomePage() {
               Facebook.
             </p>
             <p className="text-body text-muted md:hidden">
-              Pruébalo: toca una pregunta de cliente{" "}
+              Así atendería a tus clientes. Pruébalo{" "}
               <span aria-hidden="true">👇</span>
             </p>
           </div>

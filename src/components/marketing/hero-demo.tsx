@@ -175,7 +175,9 @@ export function HeroDemo({ className }: { className?: string }) {
             {DEMO_BUSINESS_NAME}
           </p>
           <p className="truncate text-meta text-muted">
-            Gimnasio en Cuenca
+            {/* Phones get no intro above the demo, so say it is an example. */}
+            <span className="md:hidden">Negocio de ejemplo · Gimnasio</span>
+            <span className="hidden md:inline">Gimnasio en Cuenca</span>
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-mint px-2.5 py-1 text-meta font-bold text-brand">
