@@ -48,9 +48,19 @@ const negocioNav = accountNav.find((item) => item.href === "/cuenta/negocio")!;
 
 const PHONE_HINT = "Escribe un número de teléfono válido.";
 
+type ReplyLanguage = Profile["replyLanguage"];
+
+/** Order shown in the selector; "auto" is the default for every account. */
+const REPLY_LANGUAGES: { value: ReplyLanguage; label: string }[] = [
+  { value: "auto", label: "Automático (el idioma del cliente)" },
+  { value: "es", label: "Español" },
+  { value: "en", label: "Inglés" },
+];
+
 type BusinessFormValues = {
   businessName: string;
   phone: string;
+  replyLanguage: ReplyLanguage;
   contactName: string;
   contactPhone: string;
   fiscalCountry: FiscalCountry;
@@ -73,6 +83,12 @@ const businessSchema = Yup.object({
     .required("Escribe el nombre del negocio.")
     .max(120, "Máximo 120 caracteres."),
   phone: phoneRequired,
+  replyLanguage: Yup.string()
+    .required("Elige el idioma de las respuestas.")
+    .oneOf(
+      REPLY_LANGUAGES.map((language) => language.value),
+      "Elige el idioma de las respuestas.",
+    ),
   contactName: Yup.string()
     .trim()
     .required("Escribe el nombre de contacto.")
@@ -133,6 +149,7 @@ function valuesFromProfile(
     return {
       businessName: "",
       phone: "",
+      replyLanguage: "auto",
       contactName: fallbackContactName,
       contactPhone: "",
       fiscalCountry: editableFiscalCountry(null),
@@ -143,6 +160,7 @@ function valuesFromProfile(
   return {
     businessName: profile.businessName,
     phone: profile.phone,
+    replyLanguage: profile.replyLanguage ?? "auto",
     contactName: profile.contactName,
     contactPhone: profile.contactPhone ?? "",
     fiscalCountry: editableFiscalCountry(profile.fiscalCountry),
@@ -156,6 +174,7 @@ function toContactFields(values: BusinessFormValues): ProfilePatch {
   return {
     businessName: values.businessName.trim(),
     phone: normalizePhone(values.phone)!,
+    replyLanguage: values.replyLanguage,
     contactName: values.contactName.trim(),
     contactPhone: normalizePhone(values.contactPhone),
     fiscalCountry: values.fiscalCountry,
@@ -169,6 +188,7 @@ function toCreateProfile(values: BusinessFormValues): ProfileWrite {
   return {
     businessName: fields.businessName!,
     phone: fields.phone!,
+    replyLanguage: values.replyLanguage,
     contactName: fields.contactName!,
     contactPhone: fields.contactPhone,
     fiscalCountry: values.fiscalCountry,
@@ -412,6 +432,18 @@ export function BusinessProfilePage() {
                     required
                     example="991234567"
                   />
+
+                  <ReplyLanguageSelect
+                    value={values.replyLanguage}
+                    onChange={handleChange}
+                    onBlur={handleBlur}
+                    error={showError(
+                      submitCount,
+                      touched.replyLanguage,
+                      errors.replyLanguage,
+                    )}
+                    disabled={isSubmitting}
+                  />
                 </div>
               </details>
 
@@ -626,6 +658,62 @@ function FiscalCountrySelect({
           </option>
         ))}
       </select>
+      {error ? (
+        <p id={errorId} role="alert" className="form-error text-meta font-semibold">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function ReplyLanguageSelect({
+  value,
+  onChange,
+  onBlur,
+  error,
+  disabled,
+}: {
+  value: ReplyLanguage;
+  onChange: React.ChangeEventHandler<HTMLSelectElement>;
+  onBlur: React.FocusEventHandler<HTMLSelectElement>;
+  error?: string;
+  disabled?: boolean;
+}) {
+  const id = useId();
+  const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-label text-ink">
+        Idioma de las respuestas
+      </label>
+      <select
+        id={id}
+        name="replyLanguage"
+        value={value}
+        onChange={onChange}
+        onBlur={onBlur}
+        disabled={disabled}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${hintId} ${errorId}` : hintId}
+        className={cn(
+          "min-h-11 w-full rounded-control border border-border bg-surface px-3 text-body text-ink",
+          "focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
+          "disabled:cursor-not-allowed disabled:opacity-50",
+          error && "border-red-400",
+        )}
+      >
+        {REPLY_LANGUAGES.map((language) => (
+          <option key={language.value} value={language.value}>
+            {language.label}
+          </option>
+        ))}
+      </select>
+      <p id={hintId} className="text-meta text-muted">
+        En automático, Respondi contesta en el idioma en que te escribe cada
+        cliente. Si eliges un idioma, todas las respuestas serán en ese idioma.
+      </p>
       {error ? (
         <p id={errorId} role="alert" className="form-error text-meta font-semibold">
           {error}

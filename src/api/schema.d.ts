@@ -565,6 +565,14 @@ export interface paths {
          *     The processing pipeline is shared: resolve account, classify intent with
          *     Nova Micro, load Dynamo context, generate reply with Nova Pro, persist
          *     conversation, send via the channel's outbound API.
+         *
+         *     Verified Meta deliveries are always answered with 200, even when no reply
+         *     is sent (off-topic, monthly cap, errors, delivery receipts, redeliveries),
+         *     because Meta redelivers anything else for days. Those bodies are
+         *     `{ skipped: true, reason | error }`. The error codes below apply only to
+         *     simulator requests (`isSimulation`) and to requests that fail the secret,
+         *     JSON or signature checks. Each message id is handled once, and only replies
+         *     actually sent count against the plan's messagesCap.
          */
         post: operations["receiveMetaWebhook"];
         delete?: never;
@@ -672,6 +680,11 @@ export interface components {
             productRules?: string | null;
             /** @description Free-text rules or context about FAQs. */
             faqRules?: string | null;
+            /**
+             * @description Language of the bot's replies. auto (default) answers in the customer's language; es or en always answer in Spanish or English.
+             * @enum {string}
+             */
+            replyLanguage: "auto" | "es" | "en";
         };
         /** @description Email and account id are not accepted. When scheduleMode is business, hours is required. When it is per_address, hours must be omitted or empty. */
         ProfileWrite: {
@@ -698,6 +711,11 @@ export interface components {
             addressRules?: string | null;
             productRules?: string | null;
             faqRules?: string | null;
+            /**
+             * @description Language of the bot's replies. Omit to keep the stored value (auto for new accounts).
+             * @enum {string}
+             */
+            replyLanguage?: "auto" | "es" | "en";
         };
         /** @description At least one field is required. Switching scheduleMode to business requires hours. A fiscalId is validated against the sent or stored fiscalCountry. */
         ProfilePatch: {
@@ -725,6 +743,11 @@ export interface components {
             addressRules?: string | null;
             productRules?: string | null;
             faqRules?: string | null;
+            /**
+             * @description Language of the bot's replies. Omit to keep the stored value (auto for new accounts).
+             * @enum {string}
+             */
+            replyLanguage?: "auto" | "es" | "en";
         };
         Address: {
             id: string;
