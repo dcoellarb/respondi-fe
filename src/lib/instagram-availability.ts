@@ -8,7 +8,7 @@ import { useSyncExternalStore } from "react";
  * (remembered in localStorage) for testers and the App Review screencast;
  * `?preview=off` turns it back off.
  */
-export const INSTAGRAM_COMING_SOON = true;
+export const INSTAGRAM_COMING_SOON = false;
 
 const STORAGE_KEY = "respondi:preview-instagram";
 
