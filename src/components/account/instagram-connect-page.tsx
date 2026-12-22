@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import {
   useAccount,
   useConnectInstagram,
@@ -9,6 +9,7 @@ import {
   useInstagramConnection,
 } from "@/api/hooks";
 import { isApiError } from "@/api/errors";
+import { useInstagramAvailable } from "@/lib/instagram-availability";
 import { AccountSectionAnalytics } from "@/components/account/account-section-analytics";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
@@ -36,21 +37,6 @@ import {
   preloadFacebookSdk,
 } from "@/lib/facebook-login";
 import type { InstagramConnection } from "@/api/types";
-
-/**
- * Hide the connect flow from the public while the instagram_manage_messages
- * permission is pending approval from Meta. Flip to `false` to re-enable.
- * Opening this page with `?preview=instagram` shows the flow anyway, for
- * testers and the App Review screencast.
- */
-const INSTAGRAM_COMING_SOON = true;
-const PREVIEW_PARAM = "instagram";
-
-function isInstagramPreview() {
-  return new URLSearchParams(window.location.search).get("preview") === PREVIEW_PARAM;
-}
-
-const noSubscribe = () => () => {};
 
 const IG = ANALYTICS_CHANNELS.INSTAGRAM;
 
@@ -107,8 +93,7 @@ export function InstagramConnectPage() {
 
   const metaReady = isFacebookLoginConfigured();
   const [sdkReady, setSdkReady] = useState(false);
-  const preview = useSyncExternalStore(noSubscribe, isInstagramPreview, () => false);
-  const comingSoon = INSTAGRAM_COMING_SOON && !preview;
+  const comingSoon = !useInstagramAvailable();
 
   useEffect(() => {
     if (comingSoon) return;

@@ -17,6 +17,7 @@ import { SkeletonStatus } from "@/components/ui/skeleton";
 import { accountErrorMessage } from "@/lib/account-messages";
 import { ANALYTICS_SECTIONS } from "@/lib/analytics-events";
 import { cn } from "@/lib/cn";
+import { useInstagramAvailable } from "@/lib/instagram-availability";
 
 const connectionsNav = accountNav.find(
   (item) => item.href === "/cuenta/conexiones",
@@ -224,6 +225,7 @@ export function ConnectionsPage() {
   const whatsapp = useWhatsAppConnection({ enabled: hasProfile });
   const messenger = useMessengerConnection({ enabled: hasProfile });
   const instagram = useInstagramConnection({ enabled: hasProfile });
+  const instagramAvailable = useInstagramAvailable();
 
   const loading =
     account.isLoading ||
@@ -311,10 +313,16 @@ export function ConnectionsPage() {
       description:
         "Conecta tu cuenta de Instagram Business para responder mensajes directos automáticamente.",
       href: "/cuenta/instagram",
-      status: instagramConnected ? "connected" : "coming_soon",
+      status: instagramConnected
+        ? "connected"
+        : instagramAvailable
+          ? "disconnected"
+          : "coming_soon",
       detail: instagramConnected
         ? `@${instagramData.igUsername}`
-        : "Estamos completando la aprobación de permisos con Meta.",
+        : instagramAvailable
+          ? undefined
+          : "Estamos completando la aprobación de permisos con Meta.",
     },
   ];
 
