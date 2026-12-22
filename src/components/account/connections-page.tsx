@@ -17,7 +17,10 @@ import { SkeletonStatus } from "@/components/ui/skeleton";
 import { accountErrorMessage } from "@/lib/account-messages";
 import { ANALYTICS_SECTIONS } from "@/lib/analytics-events";
 import { cn } from "@/lib/cn";
-import { useInstagramAvailable } from "@/lib/instagram-availability";
+import {
+  useInstagramAvailable,
+  useMessengerAvailable,
+} from "@/lib/instagram-availability";
 
 const connectionsNav = accountNav.find(
   (item) => item.href === "/cuenta/conexiones",
@@ -226,6 +229,7 @@ export function ConnectionsPage() {
   const messenger = useMessengerConnection({ enabled: hasProfile });
   const instagram = useInstagramConnection({ enabled: hasProfile });
   const instagramAvailable = useInstagramAvailable();
+  const messengerAvailable = useMessengerAvailable();
 
   const loading =
     account.isLoading ||
@@ -301,11 +305,17 @@ export function ConnectionsPage() {
       description:
         "Conecta una página de Facebook para atender conversaciones de Messenger automáticamente.",
       href: "/cuenta/messenger",
-      status: messengerConnected ? "connected" : "disconnected",
+      status: messengerConnected
+        ? "connected"
+        : messengerAvailable
+          ? "disconnected"
+          : "coming_soon",
       detail:
         messengerConnected && messengerData.connected
           ? messengerData.pageName
-          : undefined,
+          : messengerAvailable
+            ? undefined
+            : "Estamos completando la aprobación de permisos con Meta.",
     },
     {
       id: "instagram",

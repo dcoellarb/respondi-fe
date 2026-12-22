@@ -9,6 +9,7 @@ import {
   useMessengerConnection,
 } from "@/api/hooks";
 import { isApiError } from "@/api/errors";
+import { useMessengerAvailable } from "@/lib/instagram-availability";
 import { AccountSectionAnalytics } from "@/components/account/account-section-analytics";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
@@ -92,12 +93,14 @@ export function MessengerConnectPage() {
   const confirmDisconnect = useConfirmDialog();
   const metaReady = isFacebookLoginConfigured();
   const [sdkReady, setSdkReady] = useState(false);
+  const comingSoon = !useMessengerAvailable();
 
   useEffect(() => {
+    if (comingSoon) return;
     preloadFacebookSdk()
       .then(() => setSdkReady(true))
       .catch(() => {});
-  }, []);
+  }, [comingSoon]);
 
   const connected =
     messenger.data?.connected === true ? messenger.data : null;
@@ -289,6 +292,8 @@ export function MessengerConnectPage() {
             setFormError(null);
           }}
         />
+      ) : comingSoon ? (
+        <ComingSoonPanel />
       ) : (
         <DisconnectedPanel
           busy={busy}
@@ -304,6 +309,21 @@ export function MessengerConnectPage() {
 /* ------------------------------------------------------------------ */
 /*  Sub-panels                                                        */
 /* ------------------------------------------------------------------ */
+
+function ComingSoonPanel() {
+  return (
+    <div className="flex max-w-xl flex-col gap-5">
+      <Callout>
+        La conexión de Messenger estará disponible próximamente. Estamos
+        completando el proceso de aprobación de permisos con Meta.
+      </Callout>
+
+      <Button type="button" className="w-full sm:w-auto" disabled>
+        Próximamente
+      </Button>
+    </div>
+  );
+}
 
 function DisconnectedPanel({
   busy,
