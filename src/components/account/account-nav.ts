@@ -4,9 +4,9 @@ export const accountHomeNav = {
   description: "Resumen de tu cuenta y avance de configuración.",
 } as const;
 
-export const accountMessagesNav = {
-  href: "/cuenta/mensajes",
-  label: "Mensajes",
+export const accountAlertsNav = {
+  href: "/cuenta/avisos",
+  label: "Avisos",
   description: "Chats que necesitan tu atención.",
 } as const;
 

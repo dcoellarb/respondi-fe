@@ -157,7 +157,7 @@ export const ANALYTICS_EVENTS = {
   /** Disconnecting a channel failed. */
   CHANNEL_DISCONNECT_FAILED: "channel_disconnect_failed",
 
-  /** Owner marked an alert as handled from the Mensajes screen. */
+  /** Owner marked an alert as handled from the Avisos screen. */
   ALERT_RESOLVED: "alert_resolved",
 
   /** Owner opened a customer's chat from an alert. */
@@ -216,7 +216,7 @@ export const ANALYTICS_SECTIONS = {
   DIRECCIONES: "direcciones",
   PREGUNTAS: "preguntas",
   SUSCRIPCION: "suscripcion",
-  MENSAJES: "mensajes",
+  AVISOS: "avisos",
 } as const;
 
 export type AnalyticsSection =

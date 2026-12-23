@@ -17,7 +17,7 @@ import {
 } from "@/api/session";
 import {
   accountHomeNav,
-  accountMessagesNav,
+  accountAlertsNav,
   accountNav,
 } from "@/components/account/account-nav";
 import { Logo } from "@/components/brand/logo";
@@ -76,8 +76,8 @@ export function AccountShell({ children }: { children: ReactNode }) {
   });
   const openAlerts = alerts.data?.openCount ?? 0;
   const messagesActive =
-    pathname === accountMessagesNav.href ||
-    pathname.startsWith(`${accountMessagesNav.href}/`);
+    pathname === accountAlertsNav.href ||
+    pathname.startsWith(`${accountAlertsNav.href}/`);
   const ownerId = sessionUser?.cognitoId;
   const profile = account.data;
   useEffect(() => {
@@ -238,7 +238,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
           <ul className="mt-3 flex flex-col gap-1 border-t border-border pt-3">
             <li>
               <Link
-                href={accountMessagesNav.href}
+                href={accountAlertsNav.href}
                 aria-current={messagesActive ? "page" : undefined}
                 onClick={closeMenuAfterNavigation}
                 className={cn(
@@ -248,7 +248,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
                     : "text-ink hover:bg-canvas",
                 )}
               >
-                {accountMessagesNav.label}
+                {accountAlertsNav.label}
                 {openAlerts > 0 ? (
                   <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-danger px-2 py-0.5 text-meta font-semibold text-white">
                     <span aria-hidden>{openAlerts > 99 ? "99+" : openAlerts}</span>

@@ -9,7 +9,7 @@ import {
 } from "@/api/hooks";
 import type { Alert, AlertReason, AlertTopic } from "@/api/types";
 import { AccountSectionAnalytics } from "@/components/account/account-section-analytics";
-import { accountMessagesNav } from "@/components/account/account-nav";
+import { accountAlertsNav } from "@/components/account/account-nav";
 import { SectionHeader } from "@/components/account/section-header";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -112,7 +112,7 @@ function customerTitle(alert: Alert): string {
     : "Cliente";
 }
 
-export function MessagesPage() {
+export function AlertsPage() {
   const alerts = useAlerts({ refetchOnMount: "always" });
   const [showResolved, setShowResolved] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -128,8 +128,8 @@ export function MessagesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <AccountSectionAnalytics section={ANALYTICS_SECTIONS.MENSAJES} />
-      <SectionHeader title={accountMessagesNav.label}>
+      <AccountSectionAnalytics section={ANALYTICS_SECTIONS.AVISOS} />
+      <SectionHeader title={accountAlertsNav.label}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <p className="text-body text-muted">
             Chats donde un cliente necesita que respondas tú. Responde desde tu
@@ -165,7 +165,7 @@ export function MessagesPage() {
           {open.length === 0 ? (
             <EmptyState
               icon="✅"
-              title="No tienes mensajes pendientes"
+              title="No tienes avisos pendientes"
               description="Cuando un cliente quiera comprar, pida algo especial, tenga un reclamo o Respondí no sepa qué contestar, aparecerá aquí."
             />
           ) : (

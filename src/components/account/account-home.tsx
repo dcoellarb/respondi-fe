@@ -5,6 +5,7 @@ import { Fragment, useEffect, useMemo, useSyncExternalStore } from "react";
 import {
   useAccount,
   useAddresses,
+  useAlerts,
   useFaqs,
   useInstagramConnection,
   useMessengerConnection,
@@ -15,8 +16,9 @@ import {
 import { readAuthSession } from "@/api/session";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { Card } from "@/components/ui/card";
+import { accountAlertsNav } from "@/components/account/account-nav";
 import { SkeletonDashboard } from "@/components/ui/skeleton";
-import { ChatSimulator } from "@/components/account/chat-simulator";
 import { useAnalytics } from "@/hooks/use-analytics";
 import { accountErrorMessage } from "@/lib/account-messages";
 import { cn } from "@/lib/cn";
@@ -158,7 +160,6 @@ export function AccountHomePage() {
     <CompletedHome
       ownerId={ownerId}
       businessName={account.data?.businessName ?? "Tu negocio"}
-      businessPhone={account.data?.phone}
       planName={account.data?.plan?.name ?? null}
       whatsappPhone={
         whatsapp.data?.connected === true
@@ -458,10 +459,110 @@ function StatusBadge({ status }: { status: OnboardingSectionStatus }) {
   );
 }
 
+type AlertChannel = "whatsapp" | "messenger" | "instagram";
+
+const ALERT_CHANNELS: { id: AlertChannel; label: string; dot: string }[] = [
+  { id: "whatsapp", label: "WhatsApp", dot: "bg-[#25D366]" },
+  { id: "messenger", label: "Messenger", dot: "bg-[#0084FF]" },
+  { id: "instagram", label: "Instagram", dot: "bg-[#E1306C]" },
+];
+
+function AlertsSummaryCard({
+  connected,
+}: {
+  connected: Record<AlertChannel, boolean>;
+}) {
+  const alerts = useAlerts({ refetchOnMount: "always" });
+  const open = (alerts.data?.items ?? []).filter(
+    (item) => item.status === "open",
+  );
+  const total = alerts.data?.openCount ?? open.length;
+  const byChannel = (channel: AlertChannel) =>
+    open.filter((item) => item.kind === "chat" && item.channel === channel)
+      .length;
+  const accountCount = open.filter((item) => item.kind === "account").length;
+  const rows = ALERT_CHANNELS.filter(
+    (channel) => connected[channel.id] || byChannel(channel.id) > 0,
+  );
+
+  return (
+    <Card className="flex flex-col gap-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-section text-ink">{accountAlertsNav.label}</h2>
+          <p className="text-body text-muted">
+            {alerts.isPending
+              ? "Cargando avisos…"
+              : alerts.isError
+                ? "No pudimos cargar tus avisos."
+                : total === 0
+                  ? "Todo al día: ningún chat necesita que respondas tú."
+                  : total === 1
+                    ? "1 aviso por revisar."
+                    : `${total} avisos por revisar.`}
+          </p>
+        </div>
+        {total > 0 ? (
+          <span className="inline-flex min-w-8 items-center justify-center rounded-full bg-danger px-2.5 py-1 text-label font-semibold text-white">
+            {total > 99 ? "99+" : total}
+          </span>
+        ) : null}
+      </div>
+
+      {rows.length > 0 || accountCount > 0 ? (
+        <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-control border border-border">
+          {rows.map((channel) => {
+            const count = byChannel(channel.id);
+            return (
+              <li
+                key={channel.id}
+                className="flex items-center justify-between gap-3 px-4 py-3"
+              >
+                <span className="inline-flex items-center gap-2 text-label text-ink">
+                  <span
+                    aria-hidden
+                    className={cn("size-2.5 rounded-full", channel.dot)}
+                  />
+                  {channel.label}
+                </span>
+                <span
+                  className={cn(
+                    "text-label font-semibold",
+                    count > 0 ? "text-ink" : "text-muted",
+                  )}
+                >
+                  {count}
+                </span>
+              </li>
+            );
+          })}
+          {accountCount > 0 ? (
+            <li className="flex items-center justify-between gap-3 bg-amber-50 px-4 py-3">
+              <span className="text-label text-ink">Tu cuenta</span>
+              <span className="text-label font-semibold text-ink">
+                {accountCount}
+              </span>
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+
+      <Link
+        href={accountAlertsNav.href}
+        className={buttonClassName(
+          total > 0 ? "primary" : "secondary",
+          "w-full sm:w-auto sm:self-start",
+        )}
+      >
+        Ver avisos
+      </Link>
+    </Card>
+  );
+}
+
 function CompletedHome({
   ownerId,
   businessName,
-  businessPhone,
   planName,
   whatsappPhone,
   messengerPageName,
@@ -474,7 +575,6 @@ function CompletedHome({
 }: {
   ownerId: string;
   businessName: string;
-  businessPhone: string | null | undefined;
   planName: string | null;
   whatsappPhone: string | null;
   messengerPageName: string | null;
@@ -499,134 +599,104 @@ function CompletedHome({
     }
   }, [analytics, ownerId]);
 
+  function sectionDetail(id: OnboardingSectionId): string {
+    switch (id) {
+      case "negocio":
+        return businessName;
+      case "conexiones": {
+        const parts: string[] = [];
+        if (whatsappPhone) parts.push(`WhatsApp: ${whatsappPhone}`);
+        if (messengerPageName) parts.push(`Messenger: ${messengerPageName}`);
+        if (instagramUsername) parts.push(`Instagram: @${instagramUsername}`);
+        return parts.length > 0 ? parts.join(" · ") : "Sin conexiones";
+      }
+      case "productos":
+        return productCount === 0
+          ? "Sin ítems aún"
+          : `${productCount} ítem${productCount === 1 ? "" : "s"}`;
+      case "direcciones":
+        return [
+          addressCount === 0
+            ? "Sin direcciones"
+            : `${addressCount} dirección${addressCount === 1 ? "" : "es"}`,
+          scheduleMode === "per_address"
+            ? "horarios por sucursal"
+            : hoursCount > 0
+              ? `${hoursCount} franja${hoursCount === 1 ? "" : "s"}`
+              : "sin horarios",
+        ].join(" · ");
+      case "preguntas":
+        return faqCount === 0
+          ? "Sin preguntas"
+          : `${faqCount} pregunta${faqCount === 1 ? "" : "s"}`;
+      case "suscripcion":
+        return planName ?? "Sin plan";
+      default:
+        return "";
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <h1 className="text-page-title">{businessName}</h1>
-        <p className="text-body text-muted">
-          Resumen de tu cuenta
-          <span className="hidden lg:inline">
-            {" "}
-            y una vista previa de cómo responderá el agente
-          </span>
-          .
-        </p>
+        <p className="text-body text-muted">Resumen de tu cuenta.</p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-        <section className="flex flex-col gap-4" aria-labelledby="resumen-titulo">
-          <h2 id="resumen-titulo" className="text-section text-ink">
-            Resumen
-          </h2>
+        <AlertsSummaryCard
+          connected={{
+            whatsapp: Boolean(whatsappPhone),
+            messenger: Boolean(messengerPageName),
+            instagram: Boolean(instagramUsername),
+          }}
+        />
 
-          <ul className="flex flex-col gap-3">
-            {ONBOARDING_SECTIONS.map((section) => {
-              let detail = "";
-              switch (section.id) {
-                case "negocio":
-                  detail = businessName;
-                  break;
-                case "conexiones": {
-                  const parts: string[] = [];
-                  if (whatsappPhone) parts.push(`WhatsApp: ${whatsappPhone}`);
-                  if (messengerPageName)
-                    parts.push(`Messenger: ${messengerPageName}`);
-                  if (instagramUsername)
-                    parts.push(`Instagram: @${instagramUsername}`);
-                  detail =
-                    parts.length > 0 ? parts.join(" · ") : "Sin conexiones";
-                  break;
-                }
-                case "productos":
-                  detail =
-                    productCount === 0
-                      ? "Sin ítems aún"
-                      : `${productCount} ítem${productCount === 1 ? "" : "s"}`;
-                  break;
-                case "direcciones":
-                  detail = [
-                    addressCount === 0
-                      ? "Sin direcciones"
-                      : `${addressCount} dirección${addressCount === 1 ? "" : "es"}`,
-                    scheduleMode === "per_address"
-                      ? "horarios por sucursal"
-                      : hoursCount > 0
-                        ? `${hoursCount} franja${hoursCount === 1 ? "" : "s"}`
-                        : "sin horarios",
-                  ].join(" · ");
-                  break;
-                case "preguntas":
-                  detail =
-                    faqCount === 0
-                      ? "Sin preguntas"
-                      : `${faqCount} pregunta${faqCount === 1 ? "" : "s"}`;
-                  break;
-                case "suscripcion":
-                  detail = planName ?? "Sin plan";
-                  break;
-              }
+        <Card className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-section text-ink">Configuración</h2>
+            <p className="text-body text-muted">
+              Lo que Respondí sabe de tu negocio.
+            </p>
+          </div>
 
-              /* Insert the simulator button before suscripción, matching the onboarding flow order. */
-              const simulatorButton =
-                section.id === "suscripcion" ? (
-                  <li key="simulador" className="list-none">
-                    <Link
-                      href="/cuenta/simulador"
-                      className={buttonClassName("primary", "w-full lg:hidden")}
-                      onClick={() => {
-                        analytics.capture(
-                          ANALYTICS_EVENTS.SIMULATOR_OPEN_CLICK,
-                          {
-                            [ANALYTICS_PROPS.SURFACE]:
-                              ANALYTICS_SURFACES.PRIVATE_HOME,
-                            [ANALYTICS_PROPS.PAGE_PATH]: "/cuenta",
-                          },
-                        );
-                      }}
-                    >
-                      Probar simulador de chat
-                    </Link>
-                  </li>
-                ) : null;
-
-              return (
-                <Fragment key={section.id}>
-                  {simulatorButton}
-                  <li className="rounded-control border border-border bg-surface px-4 py-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex flex-col gap-1">
-                        <p className="text-label font-semibold text-ink">
-                          {section.label}
-                        </p>
-                        <p className="text-meta text-muted">{detail}</p>
-                      </div>
-                      <Link
-                        href={section.href}
-                        className="shrink-0 text-label font-semibold text-brand underline-offset-2 hover:underline"
-                      >
-                        Editar
-                      </Link>
-                    </div>
-                  </li>
-                </Fragment>
-              );
-            })}
+          <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-control border border-border">
+            {ONBOARDING_SECTIONS.map((section) => (
+              <li
+                key={section.id}
+                className="flex items-start justify-between gap-3 px-4 py-3"
+              >
+                <div className="flex min-w-0 flex-col gap-1">
+                  <p className="text-label font-semibold text-ink">
+                    {section.label}
+                  </p>
+                  <p className="text-meta text-muted">
+                    {sectionDetail(section.id)}
+                  </p>
+                </div>
+                <Link
+                  href={section.href}
+                  className="shrink-0 text-label font-semibold text-brand underline-offset-2 hover:underline"
+                >
+                  Editar
+                </Link>
+              </li>
+            ))}
           </ul>
-        </section>
 
-        <section
-          className="hidden flex-col gap-4 lg:flex"
-          aria-labelledby="simulador-titulo"
-        >
-          <h2 id="simulador-titulo" className="text-section text-ink">
-            Simulador de chat
-          </h2>
-          <ChatSimulator
-            businessName={businessName}
-            businessPhone={businessPhone}
-            surface={ANALYTICS_SURFACES.PRIVATE_HOME}
-          />
-        </section>
+          <Link
+            href="/cuenta/simulador"
+            className={buttonClassName("primary", "w-full sm:w-auto sm:self-start")}
+            onClick={() => {
+              analytics.capture(ANALYTICS_EVENTS.SIMULATOR_OPEN_CLICK, {
+                [ANALYTICS_PROPS.SURFACE]: ANALYTICS_SURFACES.PRIVATE_HOME,
+                [ANALYTICS_PROPS.PAGE_PATH]: "/cuenta",
+              });
+            }}
+          >
+            Probar en el simulador
+          </Link>
+        </Card>
       </div>
     </div>
   );
