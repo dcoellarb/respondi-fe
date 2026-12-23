@@ -51,7 +51,7 @@ export default function TermsPage() {
           automáticas pueden contener errores: atiende tú las consultas que
           requieran intervención humana. Si respondes manualmente una
           conversación, Respondi pausa sus respuestas automáticas en esa
-          conversación durante 6 horas.
+          conversación durante una hora.
         </p>
       </section>
 
