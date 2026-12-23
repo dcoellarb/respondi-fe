@@ -1,6 +1,9 @@
 import { apiData } from "@/api/client";
 import type {
   Address,
+  AlertConversation,
+  AlertList,
+  AlertResolveResponse,
   AddressList,
   AddressPatch,
   AddressWrite,
@@ -279,4 +282,22 @@ export function cancelSubscription() {
     method: "POST",
     auth: true,
   });
+}
+
+export function listAlerts() {
+  return apiData<AlertList>("/account/alerts", { auth: true });
+}
+
+export function resolveAlert(alertId: string) {
+  return apiData<AlertResolveResponse>(
+    `/account/alerts/${encodeURIComponent(alertId)}/resolve`,
+    { method: "POST", auth: true },
+  );
+}
+
+export function getAlertConversation(alertId: string) {
+  return apiData<AlertConversation>(
+    `/account/alerts/${encodeURIComponent(alertId)}/conversation`,
+    { auth: true },
+  );
 }

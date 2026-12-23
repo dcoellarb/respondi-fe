@@ -27,6 +27,11 @@ export const queryKeys = {
   instagram: {
     root: ["instagram"] as const,
   },
+  alerts: {
+    all: ["alerts"] as const,
+    conversation: (alertId: string) =>
+      ["alerts", "conversation", alertId] as const,
+  },
   plans: ["plans"] as const,
   session: {
     root: ["session"] as const,

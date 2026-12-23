@@ -156,6 +156,15 @@ export const ANALYTICS_EVENTS = {
 
   /** Disconnecting a channel failed. */
   CHANNEL_DISCONNECT_FAILED: "channel_disconnect_failed",
+
+  /** Owner marked an alert as handled from the Mensajes screen. */
+  ALERT_RESOLVED: "alert_resolved",
+
+  /** Owner opened a customer's chat from an alert. */
+  ALERT_LINK_OPENED: "alert_link_opened",
+
+  /** Owner opened the recent conversation of an alert. */
+  ALERT_CONVERSATION_OPENED: "alert_conversation_opened",
 } as const;
 
 export type AnalyticsEventName =
@@ -207,6 +216,7 @@ export const ANALYTICS_SECTIONS = {
   DIRECCIONES: "direcciones",
   PREGUNTAS: "preguntas",
   SUSCRIPCION: "suscripcion",
+  MENSAJES: "mensajes",
 } as const;
 
 export type AnalyticsSection =
@@ -307,4 +317,12 @@ export const ANALYTICS_PROPS = {
   CONTACT_METHOD: "contact_method",
   /** True when the failure was the missing-fiscal-data gate. */
   FISCAL_DATA_MISSING: "fiscal_data_missing",
+  /** Alerts: "chat" or "account". */
+  ALERT_KIND: "alert_kind",
+  /** Alerts: reason codes (e.g. purchase_intent). Never customer data. */
+  ALERT_REASONS: "alert_reasons",
+  /** Alerts: "manual" or "owner_reply". */
+  RESOLVED_BY: "resolved_by",
+  /** Alerts: whole minutes from the first message to resolution. */
+  MINUTES_OPEN: "minutes_open",
 } as const;

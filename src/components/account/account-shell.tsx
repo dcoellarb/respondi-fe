@@ -10,12 +10,16 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { useAccount, useSignOut } from "@/api/hooks";
+import { useAccount, useAlerts, useSignOut } from "@/api/hooks";
 import {
   readAuthSession,
   subscribeAuthSession,
 } from "@/api/session";
-import { accountHomeNav, accountNav } from "@/components/account/account-nav";
+import {
+  accountHomeNav,
+  accountMessagesNav,
+  accountNav,
+} from "@/components/account/account-nav";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import {
@@ -66,6 +70,14 @@ export function AccountShell({ children }: { children: ReactNode }) {
   // Group events by business. Re-syncs when the profile changes (e.g. a new
   // plan after payment), since the account query is refetched then.
   const account = useAccount({ enabled: Boolean(session) });
+  const alerts = useAlerts({
+    enabled: Boolean(session),
+    refetchOnMount: false,
+  });
+  const openAlerts = alerts.data?.openCount ?? 0;
+  const messagesActive =
+    pathname === accountMessagesNav.href ||
+    pathname.startsWith(`${accountMessagesNav.href}/`);
   const ownerId = sessionUser?.cognitoId;
   const profile = account.data;
   useEffect(() => {
@@ -134,7 +146,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
         <button
           ref={menuButtonRef}
           type="button"
-          className="ml-auto inline-flex size-11 items-center justify-center rounded-control text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="relative ml-auto inline-flex size-11 items-center justify-center rounded-control text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           aria-expanded={menuOpen}
           aria-controls={panelId}
           onClick={() => setMenuOpen((value) => !value)}
@@ -143,6 +155,12 @@ export function AccountShell({ children }: { children: ReactNode }) {
             {menuOpen ? "Cerrar menú" : "Abrir menú"}
           </span>
           <MenuIcon open={menuOpen} />
+          {openAlerts > 0 && !menuOpen ? (
+            <span
+              aria-hidden
+              className="absolute top-2 right-2 size-2.5 rounded-full bg-danger"
+            />
+          ) : null}
         </button>
       </header>
 
@@ -186,6 +204,31 @@ export function AccountShell({ children }: { children: ReactNode }) {
                 )}
               >
                 {accountHomeNav.label}
+              </Link>
+            </li>
+            <li>
+              <Link
+                href={accountMessagesNav.href}
+                aria-current={messagesActive ? "page" : undefined}
+                onClick={closeMenuAfterNavigation}
+                className={cn(
+                  "flex min-h-11 items-center gap-2 rounded-control px-3 text-label font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                  messagesActive
+                    ? "bg-mint text-ink"
+                    : "text-ink hover:bg-canvas",
+                )}
+              >
+                {accountMessagesNav.label}
+                {openAlerts > 0 ? (
+                  <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-danger px-2 py-0.5 text-meta font-semibold text-white">
+                    <span aria-hidden>{openAlerts > 99 ? "99+" : openAlerts}</span>
+                    <span className="sr-only">
+                      {openAlerts === 1
+                        ? "1 aviso sin atender"
+                        : `${openAlerts} avisos sin atender`}
+                    </span>
+                  </span>
+                ) : null}
               </Link>
             </li>
           </ul>

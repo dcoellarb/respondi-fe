@@ -57,3 +57,8 @@ export {
   useDisconnectWhatsApp,
   useWhatsAppConnection,
 } from "@/api/hooks/use-whatsapp";
+export {
+  useAlertConversation,
+  useAlerts,
+  useResolveAlert,
+} from "@/api/hooks/use-alerts";

@@ -25,8 +25,8 @@ export const site = {
   legalDomicile: "Ecuador",
   termsVersion: "1.1",
   termsEffectiveDate: "21 de diciembre de 2026",
-  privacyVersion: "1.0",
-  privacyEffectiveDate: "23 de noviembre de 2026",
+  privacyVersion: "1.1",
+  privacyEffectiveDate: "23 de diciembre de 2026",
 } as const;
 
 /** Public price line, e.g. "Desde USD 9.99 + IVA al mes". */

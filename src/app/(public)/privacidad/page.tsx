@@ -32,7 +32,16 @@ const dataRows = [
     basis:
       "Instrucciones del responsable y base jurídica determinada por el negocio",
     retention:
-      "Sin almacenamiento de mensajes en la base de datos de Respondi. El contenido se procesa de forma transitoria para generar y enviar la respuesta. No conservamos metadatos de conversación más allá de lo necesario para la operación inmediata del envío.",
+      "Sin almacenamiento de mensajes en la base de datos de Respondi. El contenido se procesa de forma transitoria para generar y enviar la respuesta. Fuera de los avisos descritos abajo, no conservamos metadatos de conversación más allá de lo necesario para la operación inmediata del envío.",
+  },
+  {
+    data: "Avisos al negocio sobre chats que necesitan su atención: identificador del cliente en el canal (en WhatsApp, su número), nombre de perfil, motivo del aviso, tema de la consulta y nombres de productos o servicios del catálogo del negocio mencionados",
+    purpose:
+      "Mostrar al negocio, en su cuenta, los chats que debe atender personalmente",
+    basis:
+      "Instrucciones del responsable y base jurídica determinada por el negocio",
+    retention:
+      "Hasta 7 días desde el último mensaje del chat. Los avisos no incluyen el texto de los mensajes ni resúmenes de la conversación.",
   },
   {
     data: "Datos de facturación y estado de pago, suministrados por ti o por el proveedor de pagos",
