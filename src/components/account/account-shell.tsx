@@ -206,31 +206,6 @@ export function AccountShell({ children }: { children: ReactNode }) {
                 {accountHomeNav.label}
               </Link>
             </li>
-            <li>
-              <Link
-                href={accountMessagesNav.href}
-                aria-current={messagesActive ? "page" : undefined}
-                onClick={closeMenuAfterNavigation}
-                className={cn(
-                  "flex min-h-11 items-center gap-2 rounded-control px-3 text-label font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
-                  messagesActive
-                    ? "bg-mint text-ink"
-                    : "text-ink hover:bg-canvas",
-                )}
-              >
-                {accountMessagesNav.label}
-                {openAlerts > 0 ? (
-                  <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-danger px-2 py-0.5 text-meta font-semibold text-white">
-                    <span aria-hidden>{openAlerts > 99 ? "99+" : openAlerts}</span>
-                    <span className="sr-only">
-                      {openAlerts === 1
-                        ? "1 aviso sin atender"
-                        : `${openAlerts} avisos sin atender`}
-                    </span>
-                  </span>
-                ) : null}
-              </Link>
-            </li>
           </ul>
           <p className="px-3 pb-2 text-meta font-medium text-muted">
             Configuración
@@ -258,6 +233,34 @@ export function AccountShell({ children }: { children: ReactNode }) {
                 </li>
               );
             })}
+          </ul>
+
+          <ul className="mt-3 flex flex-col gap-1 border-t border-border pt-3">
+            <li>
+              <Link
+                href={accountMessagesNav.href}
+                aria-current={messagesActive ? "page" : undefined}
+                onClick={closeMenuAfterNavigation}
+                className={cn(
+                  "flex min-h-11 items-center gap-2 rounded-control px-3 text-label font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                  messagesActive
+                    ? "bg-mint text-ink"
+                    : "text-ink hover:bg-canvas",
+                )}
+              >
+                {accountMessagesNav.label}
+                {openAlerts > 0 ? (
+                  <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-danger px-2 py-0.5 text-meta font-semibold text-white">
+                    <span aria-hidden>{openAlerts > 99 ? "99+" : openAlerts}</span>
+                    <span className="sr-only">
+                      {openAlerts === 1
+                        ? "1 aviso sin atender"
+                        : `${openAlerts} avisos sin atender`}
+                    </span>
+                  </span>
+                ) : null}
+              </Link>
+            </li>
           </ul>
 
           <div className="mt-auto border-t border-border px-3 pt-4 pb-2">
