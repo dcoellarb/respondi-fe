@@ -109,7 +109,7 @@ const DEFAULT_CURRENCY = "USD";
 
 /** Base caps when the user has no plan (basic tier). */
 const SERVICES_BASE_CAP = 10;
-const PRODUCTS_BASE_CAP = 0;
+const PRODUCTS_BASE_CAP = 5;
 
 type PlanEntry = {
   name: string;
@@ -455,7 +455,7 @@ export function ProductsPage() {
   const postSaveActionRef = useRef<"plans" | "sales" | null>(null);
 
   const showServicesTab = plan ? capAllows(plan.servicesCap) : true;
-  const showProductsTab = plan ? capAllows(plan.productsCap) : false;
+  const showProductsTab = plan ? capAllows(plan.productsCap) : true;
   const servicesLimit = plan
     ? capLimit(plan.servicesCap)
     : SERVICES_BASE_CAP;

@@ -42,6 +42,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/alerts/{alertId}/conversation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The chat behind an alert, while the conversation memory lasts
+         * @description Conversations are kept for one hour after the last message and then deleted, so this is empty after that.
+         */
+        get: operations["getAlertConversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/alerts/{alertId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark an alert as handled */
+        post: operations["resolveAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the chats that need the owner (alerts from the last 7 days) */
+        get: operations["listAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/faqs/{faqId}": {
         parameters: {
             query?: never;
@@ -143,9 +197,11 @@ export interface paths {
          *     the Instagram business account linked to the chosen Facebook Page, and
          *     stores the connection on the account.
          *
-         *     Frontend must complete Facebook Login with `pages_show_list` and
-         *     `instagram_manage_messages` permissions, list pages, and send the chosen
-         *     page ID along with the user access token.
+         *     Frontend must complete Facebook Login with `pages_show_list`,
+         *     `pages_read_engagement`, `pages_manage_metadata`, `instagram_basic` and
+         *     `instagram_manage_messages`, list pages, and send the chosen page ID
+         *     along with the user access token. The Page is subscribed to the app's
+         *     webhooks so Instagram DMs reach Respondi.
          */
         post: operations["connectInstagram"];
         delete?: never;
@@ -985,6 +1041,51 @@ export interface components {
             /** @enum {boolean} */
             connected: false;
         };
+        Alert: {
+            alertId: string;
+            /** @enum {string} */
+            kind: "chat" | "account";
+            /** @enum {string|null} */
+            channel: "whatsapp" | "messenger" | "instagram" | null;
+            customerName: string | null;
+            /** @description E.164 phone, WhatsApp only. */
+            customerPhone: string | null;
+            /** @description Opens the chat (WhatsApp) or the inbox it lives in (Messenger). */
+            chatUrl: string | null;
+            reasons: ("purchase_intent" | "special_request" | "complaint" | "wants_human" | "no_answer" | "cap_reached" | "no_plan")[];
+            topics: ("prices" | "hours" | "location" | "products" | "payments" | "shipping" | "booking" | "policies" | "other")[];
+            /** @description Product, service or plan names from the business's own catalog. */
+            items: string[];
+            /** @enum {string} */
+            status: "open" | "resolved";
+            /** Format: date-time */
+            firstAt: string;
+            /** Format: date-time */
+            lastAt: string;
+            count: number;
+            /** Format: date-time */
+            resolvedAt: string | null;
+            /** @enum {string|null} */
+            resolvedBy: "owner_reply" | "manual" | null;
+        };
+        AlertList: {
+            items: components["schemas"]["Alert"][];
+            openCount: number;
+        };
+        AlertResolveResponse: {
+            /** @description False when the alert no longer exists or was already handled. */
+            resolved: boolean;
+        };
+        AlertConversation: {
+            /** @description The conversation memory while it lasts (one hour after the last message); empty afterwards. */
+            items: {
+                /** @enum {string} */
+                direction: "inbound" | "outbound";
+                text: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
         Deleted: {
             /** @enum {boolean} */
             deleted: true;
@@ -1101,6 +1202,7 @@ export interface components {
         AddressId: string;
         ProductId: string;
         FaqId: string;
+        AlertId: string;
         /** @description Page size. Defaults to 20. Maximum is 50. */
         ProductLimit: number;
         /** @description nextCursor from the previous page. */
@@ -1285,6 +1387,84 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getAlertConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alertId: components["parameters"]["AlertId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Customer and business turns, oldest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AlertConversation"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    resolveAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alertId: components["parameters"]["AlertId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Whether the alert was open and is now handled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AlertResolveResponse"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listAlerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Open alerts first, newest first, with the open count for the menu badge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AlertList"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
             500: components["responses"]["InternalError"];
         };
     };
